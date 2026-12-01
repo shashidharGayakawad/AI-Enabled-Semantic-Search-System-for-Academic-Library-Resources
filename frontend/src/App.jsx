@@ -1,86 +1,48 @@
-import React, { useState } from 'react';
-import NoteForm from './components/NoteForm';
-import SearchBar from './components/SearchBar';
-import NoteList from './components/NoteList';
-import NoteModal from './components/NoteModal';
-import Login from './components/Login';
-import { searchNotes } from './api';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from './auth'
+import { RequireAuth, RoleGate } from './components/Layout'
+import Ask from './pages/Ask'
+import { Login, Register } from './pages/AuthPages'
+import { Bookmarks, History } from './pages/Lists'
+import Manage from './pages/Manage'
+import ResourceDetail from './pages/ResourceDetail'
+import Search from './pages/Search'
+import Users from './pages/Users'
 
-
-function App() {
-  const [notes, setNotes] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [selectedNote, setSelectedNote] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('token'));
-
-  const handleLogin = (newToken) => {
-    setToken(newToken);
-    localStorage.setItem('token', newToken);
-  };
-
-  const handleLogout = () => {
-    setToken(null);
-    localStorage.removeItem('token');
-  };
-
-  const handleSearch = async (query) => {
-    setLoading(true);
-    try {
-      const results = await searchNotes(query);
-      setNotes(results);
-    } catch (error) {
-      console.error("Search failed", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleNoteCreated = () => {
-    // Optionally refresh search or clear list
-    alert("Note created successfully!");
-  };
-
+function NotFound() {
   return (
-    <div className="app-container">
-      <header className="app-header">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <h1>Semantic Note Finder</h1>
-            <p>Intelligent search for your digital brain</p>
-          </div>
-          {token && (
-            <button onClick={handleLogout} className="auth-header-btn">
-              Logout
-            </button>
-          )}
-        </div>
-      </header>
-
-      <main className="app-main">
-        <section className="input-section">
-          {token ? (
-            <NoteForm onNoteCreated={handleNoteCreated} token={token} />
-          ) : (
-            <Login onLogin={handleLogin} />
-          )}
-        </section>
-
-        <section className="search-section">
-          <SearchBar onSearch={handleSearch} />
-          {loading ? (
-            <div className="loading">Searching...</div>
-          ) : (
-            <NoteList notes={notes} onNoteClick={setSelectedNote} />
-          )}
-        </section>
-      </main>
-
-      <NoteModal
-        note={selectedNote}
-        onClose={() => setSelectedNote(null)}
-      />
+    <div className="py-16 text-center">
+      <h1 className="text-2xl font-semibold">Page not found</h1>
+      <p className="mt-2 text-slate-500 dark:text-slate-400">That page doesn’t exist.</p>
+      <Link to="/" className="mt-4 inline-block text-indigo-600 hover:underline dark:text-indigo-400">Back to search</Link>
     </div>
-  );
+  )
 }
 
-export default App;
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route element={<RequireAuth />}>
+            <Route index element={<Search />} />
+            <Route path="/resources/:id" element={<ResourceDetail />} />
+            <Route path="/ask" element={<Ask />} />
+            <Route path="/bookmarks" element={<Bookmarks />} />
+            <Route path="/history" element={<History />} />
+            <Route element={<RoleGate role="staff" />}>
+              <Route path="/manage" element={<Manage />} />
+            </Route>
+            <Route element={<RoleGate role="admin" />}>
+              <Route path="/users" element={<Users />} />
+            </Route>
+            <Route path="/home" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  )
+}

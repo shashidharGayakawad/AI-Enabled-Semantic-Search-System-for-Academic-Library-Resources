@@ -1,0 +1,33 @@
+Photosynthesis and Plant Energy Metabolism
+
+Introduction
+
+Almost all life on Earth depends directly or indirectly on photosynthesis, the process by which plants, algae and some bacteria capture light energy and use it to build sugars from carbon dioxide and water. Photosynthesis releases oxygen as a by product and is the source of the oxygen in the atmosphere. It also forms the base of nearly every food chain and, over geological time, produced the fossil fuels that power modern industry.
+
+Where photosynthesis happens
+
+In plants, photosynthesis takes place inside chloroplasts, specialised organelles found mainly in the cells of leaves. A chloroplast is surrounded by a double membrane and contains a third membrane system of flattened sacs called thylakoids, which are stacked into structures called grana. The thylakoid membranes hold the green pigment chlorophyll and the protein complexes of the light reactions. The fluid surrounding the thylakoids is the stroma, where the carbon fixing reactions occur. Leaves take in carbon dioxide through tiny pores called stomata, which open and close to balance gas exchange against loss of water.
+
+The light dependent reactions
+
+The first stage of photosynthesis captures energy from sunlight. Chlorophyll molecules in photosystem two absorb photons and release high energy electrons. To replace them, an enzyme splits water molecules, releasing oxygen gas, protons and electrons. The excited electrons travel along an electron transport chain, and the energy they lose is used to pump protons across the thylakoid membrane, building a gradient. Protons flow back through the enzyme ATP synthase, which uses the flow to make ATP from ADP and phosphate. Photosystem one re-energises the electrons using a second photon, and they finally reduce NADP plus to NADPH. The products of this stage, ATP and NADPH, are the chemical energy carriers used in the next stage.
+
+The Calvin cycle
+
+The second stage, the Calvin cycle, takes place in the stroma and does not need light directly. The enzyme rubisco attaches carbon dioxide to a five carbon sugar called ribulose bisphosphate. The resulting six carbon compound splits immediately into two molecules of a three carbon acid. ATP and NADPH from the light reactions convert these into a three carbon sugar. Most of this sugar is used to regenerate ribulose bisphosphate so that the cycle can continue, while some leaves the cycle and is used to make glucose, starch and cellulose. Fixing the carbon of one glucose molecule requires six turns of the cycle.
+
+Photorespiration and carbon concentrating mechanisms
+
+Rubisco can also react with oxygen instead of carbon dioxide, a wasteful process called photorespiration that becomes more serious in hot, dry conditions when stomata are closed and oxygen builds up inside the leaf. Some plants have evolved ways to avoid this. C four plants such as maize and sugarcane first fix carbon dioxide into a four carbon compound in mesophyll cells and then deliver it to bundle sheath cells where rubisco works in a carbon dioxide rich environment. CAM plants such as cacti open their stomata only at night, store carbon as organic acids, and use it during the day with stomata closed, which saves water in deserts.
+
+Factors affecting the rate of photosynthesis
+
+The rate of photosynthesis depends on light intensity, carbon dioxide concentration and temperature. At low light, the rate rises in proportion to intensity, but at higher intensity another factor becomes limiting and the rate levels off. Rising carbon dioxide increases the rate in many plants until other limits apply. Temperature affects enzyme activity: the rate increases with warmth up to an optimum and then falls as enzymes such as rubisco become damaged. Water availability, mineral nutrients and leaf age also matter. Farmers and greenhouse growers manage these factors to raise crop yields.
+
+Respiration and the plant energy budget
+
+Plants do not only make sugars: they also break them down. Cellular respiration in mitochondria releases the energy stored in glucose to make ATP, which powers growth, transport and repair. During the day, the leaf produces more sugar than it consumes, and the surplus is exported through the phloem to roots, fruits and storage organs. Sugars are stored as starch or, in some species, as sucrose or fructans. At night, stored starch is broken down to supply energy.
+
+Conclusion
+
+Photosynthesis converts light into chemical energy through two linked stages, the light reactions and the Calvin cycle. Understanding it is central to agriculture, ecology and climate science, and engineers are now trying to improve crop efficiency and even to copy the process in artificial leaves that make fuels directly from sunlight.

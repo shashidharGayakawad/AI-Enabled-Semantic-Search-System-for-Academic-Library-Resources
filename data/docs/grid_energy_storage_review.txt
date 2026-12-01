@@ -1,0 +1,35 @@
+Grid Scale Energy Storage: A Review of Technologies and Economics
+
+1. Why storage matters
+
+Electricity grids must balance supply and demand at every instant. For most of the twentieth century this was achieved by adjusting the output of controllable power plants burning coal, gas or water. Wind and solar generation change this picture, because their output depends on the weather rather than on demand. On a sunny afternoon a region may produce more electricity than it can use, while on a calm winter evening it may produce far too little. Energy storage absorbs the surplus and releases it later, allowing a grid with a high share of renewable sources to remain stable and reliable.
+
+Storage provides several distinct services. Short duration storage, lasting seconds to minutes, supports frequency regulation. Storage lasting a few hours shifts solar energy from the middle of the day to the evening peak. Long duration storage, lasting days or weeks, covers extended periods of low wind and sun, and can in principle shift energy between seasons.
+
+2. Pumped hydroelectric storage
+
+Pumped hydro is the oldest and largest form of grid storage, accounting for the great majority of installed capacity worldwide. When electricity is abundant, water is pumped from a lower reservoir to an upper one. When electricity is needed, the water is released through turbines. Round trip efficiency is typically seventy to eighty percent, and plants can operate for decades. The main limitations are geography and environmental impact, since suitable sites with sufficient height difference and water are scarce and construction takes many years.
+
+3. Lithium ion batteries
+
+Lithium ion batteries dominate new storage installations. Their energy density, fast response and falling cost, driven by the electric vehicle industry, make them well suited to storage durations of up to about four hours. Round trip efficiency exceeds ninety percent. Concerns include degradation with repeated charging cycles, thermal runaway fire risk, dependence on materials such as lithium, cobalt and nickel, and the need for recycling at end of life. Newer chemistries such as lithium iron phosphate reduce cost and avoid cobalt, and sodium ion batteries are emerging as an option that relies on abundant materials.
+
+4. Flow batteries
+
+In a flow battery the energy is stored in liquid electrolytes held in external tanks and pumped through a cell stack where the electrochemical reaction takes place. Power and energy capacity can be scaled independently: a larger tank stores more energy without changing the power rating. Vanadium redox flow batteries last for more than ten thousand cycles with little degradation, which suits daily cycling over many years. Their lower energy density and higher upfront cost have so far limited their market share, but they are attractive for storage durations of four to twelve hours.
+
+5. Thermal and mechanical storage
+
+Thermal storage keeps energy as heat in molten salt, hot water or solid materials such as bricks, and converts it back to electricity or uses it directly for industrial and building heating. Concentrated solar power plants use molten salt tanks to continue generating after sunset. Compressed air energy storage compresses air into underground caverns and expands it through a turbine when power is required. Flywheels store energy as rotational motion and offer very fast response and long life, making them suitable for frequency regulation, although they hold energy for only short periods.
+
+6. Hydrogen and long duration storage
+
+Hydrogen can be produced by electrolysis of water using surplus renewable electricity, stored in tanks or salt caverns, and later burned or used in a fuel cell to regenerate electricity. Round trip efficiency is low, often thirty to forty percent, but the storage capacity is large and inexpensive to extend, which makes hydrogen a candidate for seasonal storage and for decarbonising industries such as steel and fertiliser production that cannot easily use electricity directly. Infrastructure for transport and storage, safety standards and the cost of electrolysers remain obstacles.
+
+7. Economics and policy
+
+The levelised cost of storage depends on capital cost, efficiency, lifetime and how many cycles the system performs per year. Revenue can come from arbitrage between cheap and expensive hours, capacity payments, and ancillary services such as frequency control. Policies that reward flexibility, remove double charging of grid fees, and fund demonstration projects have accelerated deployment. Analyses suggest that no single technology will dominate: batteries are likely to serve short and medium durations, while pumped hydro, thermal storage and hydrogen serve longer durations.
+
+8. Conclusion
+
+As the share of wind and solar power rises, storage shifts from an optional extra to an essential part of the electricity system. A diverse portfolio of technologies, matched to the duration and service required, offers the most economical path to a reliable low carbon grid. Continued research is needed on materials, recycling, control software and market design.

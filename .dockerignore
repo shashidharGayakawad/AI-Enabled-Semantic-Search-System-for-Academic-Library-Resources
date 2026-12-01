@@ -1,0 +1,13 @@
+.git
+.idea
+.venv
+.env
+.env.*
+**/__pycache__
+**/*.pyc
+.pytest_cache
+uploads
+frontend
+node_modules
+*.md
+data/pdfs

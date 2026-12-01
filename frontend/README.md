@@ -1,16 +1,15 @@
-# React + Vite
+# Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite + React Router + Tailwind CSS 4 single-page app for the library search system. See the [project README](../README.md) for setup, architecture and the backend.
 
-Currently, two official plugins are available:
+```bash
+npm install
+npm run dev      # http://localhost:5173 (the API must be running on http://localhost:8000)
+npm test         # Vitest + Testing Library
+npm run lint
+npm run build    # production build in dist/
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+The API address comes from `VITE_API_URL` (default `http://localhost:8000`) and is the address the **browser** uses, so it must be reachable from the user's machine and listed in the backend's `CORS_ORIGINS`.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Pages: `/login`, `/register`, `/` (search), `/resources/:id`, `/ask`, `/bookmarks`, `/history`, `/manage` (librarian, admin), `/users` (admin).

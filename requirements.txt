@@ -1,0 +1,17 @@
+# Runtime dependencies, pinned to the versions the test suite was run with.
+# torch is deliberately not listed: sentence-transformers pulls it in, and the Dockerfile installs the CPU-only build first.
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+SQLAlchemy==2.1.9
+alembic==1.20.1
+psycopg2-binary==2.9.13
+pgvector==0.5.1
+python-dotenv==1.2.4
+sentence-transformers==6.3.0
+pydantic[email]==2.14.4
+python-jose[cryptography]==3.5.0
+bcrypt==5.0.0
+python-multipart==0.0.34
+pymupdf==2.2
+httpx==0.29.0
+anthropic==2.15.0   # only used when LLM_PROVIDER=anthropic

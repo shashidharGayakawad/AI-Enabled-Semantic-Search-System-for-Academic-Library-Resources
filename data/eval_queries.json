@@ -1,0 +1,47 @@
+{
+  "_notes": [
+    "Relevance judged from each resource's abstract and (where attached) full text, NOT from search output.",
+    "'seen_in_dev': true marks queries that were run by hand while the search was being built (used to pick the 0.25 semantic cutoff), so they are excluded from the held-out figures.",
+    "'negative' queries have no relevant resource: a good system returns nothing. These negative queries were never run during development."
+  ],
+  "queries": [
+    {"id": "P1", "category": "paraphrase", "seen_in_dev": true, "query": "how do computers recognize pictures", "relevant": ["Deep Neural Networks for Image Recognition"]},
+    {"id": "P2", "category": "paraphrase", "seen_in_dev": true, "query": "teaching machines to learn from data", "relevant": ["Introduction to Machine Learning Foundations", "Deep Neural Networks for Image Recognition", "Reinforcement Learning: Agents and Rewards"]},
+    {"id": "P3", "category": "paraphrase", "seen_in_dev": true, "query": "protecting data with encryption", "relevant": ["Cybersecurity and Applied Cryptography"]},
+    {"id": "P4", "category": "paraphrase", "seen_in_dev": true, "query": "storing electricity for when the sun is not shining", "relevant": ["Grid Scale Energy Storage: Technologies and Economics", "Power Systems and Renewable Energy Integration"]},
+    {"id": "P5", "category": "paraphrase", "seen_in_dev": true, "query": "ways to reduce anxiety in teenagers", "relevant": ["Social Media and Adolescent Mental Health"]},
+    {"id": "P6", "category": "paraphrase", "seen_in_dev": true, "query": "building bridges that survive earthquakes", "relevant": ["Earthquake Resistant Design of Buildings"]},
+    {"id": "P7", "category": "paraphrase", "query": "why do engines get hot and how does heat move", "relevant": ["Thermodynamics and Heat Transfer"]},
+    {"id": "P8", "category": "paraphrase", "query": "how do robots work out where they are and move around", "relevant": ["Robotics: Kinematics, Sensing and Control"]},
+    {"id": "P9", "category": "paraphrase", "query": "editing the genes of crops and people", "relevant": ["Genomics and Gene Editing with CRISPR"]},
+
+    {"id": "K1", "category": "keyword", "seen_in_dev": true, "query": "Priya Raman", "relevant": ["Introduction to Machine Learning Foundations"]},
+    {"id": "K2", "category": "keyword", "query": "Margaret Doyle", "relevant": ["Library Science and Digital Archives"]},
+    {"id": "K3", "category": "keyword", "query": "SAMPLE-0023", "relevant": ["Digital Signal Processing Fundamentals"]},
+    {"id": "K4", "category": "keyword", "query": "Quantum Mechanics: An Introduction", "relevant": ["Quantum Mechanics: An Introduction"]},
+    {"id": "K5", "category": "keyword", "query": "Operating System Concepts", "relevant": ["Operating System Concepts"]},
+    {"id": "K6", "category": "keyword", "query": "Takeshi Mori", "relevant": ["Earthquake Resistant Design of Buildings"]},
+
+    {"id": "T1", "category": "topical", "query": "neural networks", "relevant": ["Deep Neural Networks for Image Recognition", "Natural Language Processing with Transformers"]},
+    {"id": "T2", "category": "topical", "query": "SQL database design", "relevant": ["Relational Database Design and SQL"]},
+    {"id": "T3", "category": "topical", "query": "renewable energy", "relevant": ["Power Systems and Renewable Energy Integration", "Grid Scale Energy Storage: Technologies and Economics"]},
+    {"id": "T4", "category": "topical", "query": "cryptography", "relevant": ["Cybersecurity and Applied Cryptography"]},
+    {"id": "T5", "category": "topical", "query": "reinforced concrete beams", "relevant": ["Structural Analysis of Reinforced Concrete Beams"]},
+    {"id": "T6", "category": "topical", "query": "linear algebra eigenvalues", "relevant": ["Linear Algebra and Its Applications"]},
+    {"id": "T7", "category": "topical", "query": "retrieval augmented generation", "relevant": ["Large Language Models and Retrieval Augmented Generation"]},
+    {"id": "T8", "category": "topical", "query": "vector similarity search", "relevant": ["Vector Databases and Approximate Nearest Neighbor Search", "Word Embeddings and Semantic Similarity", "Semantic Search for University Library Collections"]},
+    {"id": "T9", "category": "topical", "query": "hybrid search combining keyword and semantic retrieval", "relevant": ["Semantic Search for University Library Collections"]},
+
+    {"id": "F1", "category": "fulltext", "query": "what does rubisco do", "relevant": ["Photosynthesis and Plant Energy Metabolism"]},
+    {"id": "F2", "category": "fulltext", "query": "what is the uncertainty principle", "relevant": ["Quantum Mechanics: An Introduction"]},
+    {"id": "F3", "category": "fulltext", "query": "vanadium redox flow battery lifetime", "relevant": ["Grid Scale Energy Storage: Technologies and Economics"]},
+    {"id": "F4", "category": "fulltext", "query": "residual connections and vanishing gradients", "relevant": ["Deep Neural Networks for Image Recognition"]},
+    {"id": "F5", "category": "fulltext", "query": "how does an HNSW index work", "relevant": ["Vector Databases and Approximate Nearest Neighbor Search", "Semantic Search for University Library Collections"]},
+    {"id": "F6", "category": "fulltext", "query": "mean reciprocal rank", "relevant": ["Information Retrieval and Search Engines", "Semantic Search for University Library Collections"]},
+
+    {"id": "N1", "category": "negative", "query": "marathon training plan for beginners", "relevant": []},
+    {"id": "N2", "category": "negative", "query": "wedding photography tips", "relevant": []},
+    {"id": "N3", "category": "negative", "query": "used car prices in mumbai", "relevant": []},
+    {"id": "N4", "category": "negative", "query": "vegan restaurant near me", "relevant": []}
+  ]
+}

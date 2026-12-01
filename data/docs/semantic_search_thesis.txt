@@ -1,0 +1,37 @@
+Chapter 1: Introduction
+
+University libraries hold millions of books, journal articles and theses, yet students often struggle to find what they need. Traditional library catalogues rely on keyword matching: a record is returned only if it contains the exact words typed by the user. A student who searches for "how do computers understand human language" will miss a book titled "Natural Language Processing with Transformers", because the two phrases share no words, even though they describe the same subject. This vocabulary mismatch is the central problem addressed in this thesis.
+
+Semantic search attempts to close this gap by comparing the meaning of a query with the meaning of documents rather than their spelling. Instead of counting shared words, a semantic system converts text into dense numerical vectors, called embeddings, in which texts with similar meaning lie close together. Retrieval then becomes a nearest neighbour problem in a vector space. This thesis designs, implements and evaluates a semantic search system for an academic library collection and compares it with keyword search and with a hybrid of the two.
+
+Chapter 2: Background
+
+Keyword retrieval is built on the inverted index, a data structure that maps each term to the list of documents containing it. Ranking functions such as TF-IDF and BM25 score a document by how often query terms occur in it and how rare those terms are across the collection. These methods are fast, transparent and excellent at exact matching of titles, author names and identifiers such as ISBN or DOI numbers. Their weakness is that they cannot recognise synonyms, paraphrases or related concepts.
+
+Embedding models are neural networks trained so that sentences with similar meaning produce similar vectors. The model used in this work, all-MiniLM-L6-v2, is a compact sentence transformer that maps any text of up to a few hundred words to a vector of 384 numbers. The similarity of two vectors is measured with cosine similarity, which compares their direction and ignores their length. A value near one indicates very similar meaning, while a value near zero indicates unrelated text.
+
+Long documents cannot be represented well by a single vector, because the model truncates its input and a single vector blurs together many topics. The standard solution is chunking: the text of a document is divided into overlapping passages of a few hundred words, and each passage receives its own embedding. A query is compared with every chunk, and the best matching chunk determines the relevance of the document and provides a readable snippet for the result.
+
+Chapter 3: System Design
+
+The system stores bibliographic metadata and embeddings in a single PostgreSQL database extended with the pgvector module. Each resource has a title, authors, abstract, year, subject, type and identifier. The abstract and title are embedded together to form a resource level vector. When a full text file is available, it is converted to plain text, cleaned, split into chunks of about two hundred words with a forty word overlap, and each chunk is embedded and stored in a separate table.
+
+Approximate nearest neighbour search over vectors is accelerated with an HNSW index. HNSW organises vectors into a layered graph in which each vector is linked to nearby vectors. A search enters the graph at the top layer and greedily moves towards the query, descending layer by layer. This avoids comparing the query with every stored vector and gives a favourable balance between speed and recall. Parameters such as the number of links per node and the search breadth can be tuned to trade accuracy for latency.
+
+The keyword component uses the full text search facilities of PostgreSQL. A generated column stores a weighted text search vector in which title words count more than author words, which in turn count more than abstract words. Queries are matched against this column using a GIN index. Exact identifiers are handled separately so that a pasted ISBN or DOI always returns the correct record first.
+
+Chapter 4: Hybrid Ranking
+
+Semantic and keyword scores are not directly comparable because they have different scales and distributions. To combine them without fragile weight tuning, the system uses reciprocal rank fusion. Each retrieval method produces a ranked list, and a document receives a fused score equal to the sum, over the lists in which it appears, of one divided by a constant plus its rank. Documents ranked highly by both methods rise to the top, while a document found by only one method still appears, but lower. The constant, typically sixty, dampens the influence of the very top ranks.
+
+Hybrid search combines the strengths of both approaches. Semantic retrieval handles natural language questions and paraphrases, while keyword retrieval guarantees that exact names, titles and identifiers are never missed. In informal testing, the hybrid ranking recovered relevant documents that each individual method had ranked poorly.
+
+Chapter 5: Evaluation
+
+Retrieval quality is measured with a labelled test collection consisting of queries and the documents that a librarian judges relevant to each. Precision at k is the fraction of the top k results that are relevant. Recall at k is the fraction of all relevant documents that appear in the top k. Mean reciprocal rank averages, over queries, the reciprocal of the position of the first relevant result, and rewards systems that place a correct answer near the top.
+
+The experiments show that semantic search improves recall considerably for conceptual queries phrased in everyday language, while keyword search remains stronger for queries consisting of rare names or exact titles. The hybrid method achieved the best overall balance. The study also found that chunk level retrieval was essential for finding documents whose abstracts did not mention a specific technical detail that appeared deep in the full text.
+
+Chapter 6: Conclusion
+
+This thesis demonstrated that a library discovery system built on open source components can understand the meaning of questions and retrieve relevant books and papers even when the wording differs. Future work includes fine tuning the embedding model on library specific vocabulary, adding a re-ranking stage, and generating cited answers from retrieved passages using a large language model.
