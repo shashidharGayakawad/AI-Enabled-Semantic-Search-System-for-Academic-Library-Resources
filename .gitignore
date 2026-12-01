@@ -20,6 +20,9 @@ frontend/dist/
 uploads/
 data/pdfs/
 
+# Personal notes (not part of the project)
+/interview_sript.pdf
+
 # Editors and operating system
 .idea/
 .vscode/
