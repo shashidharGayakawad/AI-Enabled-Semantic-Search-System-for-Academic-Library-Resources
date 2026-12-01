@@ -2,16 +2,19 @@
 
 Search a university library by **meaning**, not just keywords. A student can type *"how do computers recognize pictures"* and find *Deep Neural Networks for Image Recognition*, even though the two share no words. The system also finds exact names, titles and ISBN/DOIs, searches inside uploaded full-text documents, recommends similar resources, and answers questions from the library's own content with numbered citations.
 
+**Contents:** [Features](#features) · [Architecture](#architecture) · [How to run](#how-to-run) · [Docker command reference](#docker-command-reference) · [Configuration](#configuration) · [Accounts and roles](#accounts-and-roles) · [API overview](#api-overview) · [Testing](#testing) · [Evaluation and results](#evaluation-and-results) · [Troubleshooting](#troubleshooting) · [Limitations](#limitations) · [Project structure](#project-structure)
+
 ## Features
 
 | Area | What it does |
 |---|---|
 | **Search** | Semantic (meaning), keyword (exact words, names, ISBN/DOI) and **hybrid** search; filters (type, subject, department, author, year range); sorting; pagination; snippets showing the matching passage |
 | **Full text** | Librarians upload PDF/TXT/MD files. Text is extracted, cleaned, split into overlapping chunks and embedded, so details inside a document are searchable |
-| **Discovery** | Resource detail page, "similar resources", bookmarks, per-user search history |
+| **Discovery** | Featured resources and a "You might like" row (based on your bookmarks), resource detail page, "similar resources", bookmarks, per-user search history |
 | **AI assistant** | *Ask the library* (retrieval-augmented answers with `[1]`-style citations), AI summaries of a resource or of a result list, related-search suggestions |
 | **Accounts** | Register/login (JWT), three roles: **student**, **librarian**, **admin** |
 | **Management** | Librarians add, edit, delete resources and attach files; duplicates (same ISBN/DOI, or same title and year) are rejected; admins manage user roles |
+| **Interface** | Dark "frosted glass" design with a pill search bar, tab navigation, a featured-resource carousel and cover cards; responsive down to phone width |
 | **Evaluation** | A labelled query set and a script that reports Precision@k, Recall@k and MRR for keyword, semantic and hybrid search |
 
 ## Architecture
@@ -32,52 +35,179 @@ flowchart LR
 
 **How an AI answer works.** The question is embedded and the best passages are retrieved. Only those passages go to the language model, with instructions to answer from them alone and cite them. If nothing relevant is found, the model is not called and the user is told so. Retrieved text is treated as data, never as instructions.
 
-## Tech stack
+**Tech stack:** Python 3.12/3.13 · FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL 16 + pgvector · sentence-transformers (`all-MiniLM-L6-v2`, 384 dimensions) · PyMuPDF · JWT (python-jose) + bcrypt · React 19 · Vite · React Router · Tailwind CSS 4 · Vitest · pytest · Docker
 
-Python 3.12/3.13 · FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL 16 + pgvector · sentence-transformers (`all-MiniLM-L6-v2`, 384 dimensions) · PyMuPDF · JWT (python-jose) + bcrypt · React 19 · Vite · React Router · Tailwind CSS 4 · Vitest · pytest · Docker
+---
 
-## Quick start (local development)
+## How to run
 
-Prerequisites: Docker Desktop, Python 3.12+, Node.js 20+.
+There are two ways. **Option A (Docker)** is the easiest: one command starts everything. **Option B (local development)** runs the backend and frontend directly on your machine, which is better for editing code.
+
+Prerequisites: **Docker Desktop** (start it and wait until it says it is running). Option B also needs **Python 3.12+** and **Node.js 20+**.
+
+### First, create your settings file
 
 ```bash
-# 1. Configuration
-cp .env.example .env            # then edit: see "Configuration" below
-
-# 2. Database (PostgreSQL + pgvector on host port 5433)
-docker compose up -d
-
-# 3. Backend
-python -m venv venv && source venv/bin/activate      # Windows: venv\Scripts\activate
-pip install -r requirements-dev.txt
-alembic upgrade head                                  # create tables and indexes
-python -m backend.scripts.seed_admin                  # admin account from .env
-python -m backend.scripts.seed_data                   # 54 sample resources (optional)
-uvicorn backend.main:app --reload --port 8000
-
-# 4. Frontend (new terminal)
-cd frontend && npm install && npm run dev             # http://localhost:5173
+# macOS / Linux / Git Bash
+cp .env.example .env
+```
+```powershell
+# Windows PowerShell
+Copy-Item .env.example .env
 ```
 
-Sign in with the admin account from `.env` (default `admin@university.edu` / `admin12345`; **change it**). Anyone can register; self-registration always creates a *student*.
+Open `.env`. For a first run you can leave everything as is. To enable the AI features, put a free [Google AI Studio](https://aistudio.google.com) key on the `GEMINI_API_KEY=` line (see [Configuration](#configuration)). Search, bookmarks and management work without any key.
 
-> **Windows + OneDrive tip.** Keep the Python virtual environment and `node_modules` *outside* a OneDrive-synced folder. OneDrive's on-demand files make Python imports and npm builds fail with `OSError: [Errno 22]`.
->
-> **Port 5432 already used?** A local PostgreSQL service often owns it. The compose database deliberately uses host port **5433**.
-
-### Run everything in Docker
+### Option A: everything in Docker (recommended)
 
 ```bash
 docker compose --profile app up -d --build
 ```
 
-| Service | URL |
-|---|---|
-| Web app | http://localhost:8080 |
-| API + interactive docs | http://localhost:8000 · http://localhost:8000/docs |
-| Database | localhost:5433 |
+The first run builds two images (it downloads CPU-only PyTorch and the embedding model), so it takes **several minutes and a few GB**; later runs start in seconds. Then open:
 
-On first start the API container applies migrations, creates the admin account and (when `SEED_DEMO_DATA=1`, the default) loads the sample library. The first image build downloads CPU-only PyTorch and the embedding model, so it takes several minutes and a few GB; later builds are cached.
+| What | Address |
+|---|---|
+| **Web app** | http://localhost:8080 |
+| API + interactive docs | http://localhost:8000 · http://localhost:8000/docs |
+| Database (for tools like DBeaver) | `localhost:5433`, user `user`, password `password`, database `vectordb` |
+
+On first start the API container applies the database migrations, creates the admin account and loads the 54 sample resources. Sign in with **`admin@university.edu` / `admin12345`** (change it, see [Accounts](#accounts-and-roles)).
+
+To stop everything: `docker compose --profile app stop` (data is kept). See the [command reference](#docker-command-reference) for more.
+
+### Option B: local development (database in Docker, code on your machine)
+
+**1. Start only the database** (PostgreSQL + pgvector, on host port 5433):
+
+```bash
+docker compose up -d
+```
+
+**2. Backend** (from the project root):
+
+```bash
+python -m venv venv
+source venv/bin/activate              # Windows PowerShell: venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt   # first run downloads PyTorch: several minutes
+
+alembic upgrade head                  # create tables and indexes
+python -m backend.scripts.seed_admin  # create the admin account from .env
+python -m backend.scripts.seed_data   # load 54 sample resources (optional)
+
+uvicorn backend.main:app --reload --port 8000
+```
+
+The API is now at http://localhost:8000 (docs at `/docs`). The first search takes a few extra seconds while the embedding model loads.
+
+**3. Frontend** (a second terminal):
+
+```bash
+cd frontend
+npm install
+npm run dev                           # http://localhost:5173
+```
+
+Open http://localhost:5173 and sign in as the admin.
+
+**4. Check the AI connection** (optional, needs a key in `.env`):
+
+```bash
+python -m backend.scripts.check_llm
+```
+
+> **Windows + OneDrive.** If the project folder is synced by OneDrive, create the Python virtual environment and `node_modules` *outside* it (for example `python -m venv C:\venvs\library`). OneDrive's on-demand files make imports and npm builds fail with `OSError: [Errno 22]`.
+>
+> **Use only one backend at a time.** The Docker `api` and a local `uvicorn` both want port 8000. Stop one before starting the other.
+
+---
+
+## Docker command reference
+
+The stack has three services: `db` (PostgreSQL + pgvector), `api` (FastAPI) and `web` (React served by nginx). `api` and `web` belong to the `app` profile, so plain `docker compose up -d` starts **only the database**, while `--profile app` starts all three.
+
+Tip: set the profile once per terminal and drop `--profile app` from the commands below:
+
+```bash
+export COMPOSE_PROFILES=app          # PowerShell: $env:COMPOSE_PROFILES = "app"
+```
+
+### Start, stop, status
+
+| Task | Command |
+|---|---|
+| Start everything (build if needed) | `docker compose --profile app up -d --build` |
+| Start only the database | `docker compose up -d` |
+| Show running services and health | `docker compose --profile app ps` |
+| Stop (keeps all data) | `docker compose --profile app stop` |
+| Start again after a stop | `docker compose --profile app start` |
+| Remove containers (keeps data volumes) | `docker compose --profile app down` |
+| **Remove containers and ALL data** (database and uploaded files) | `docker compose --profile app down -v` |
+
+### Logs and debugging
+
+| Task | Command |
+|---|---|
+| Follow API logs | `docker compose --profile app logs -f api` |
+| Last 100 lines from all services | `docker compose --profile app logs --tail 100` |
+| Open a shell inside the API container | `docker compose --profile app exec api sh` |
+| Open a SQL shell on the database | `docker compose exec db psql -U user -d vectordb` |
+
+Useful SQL: `\dt` lists tables, `select count(*) from resources;` counts resources, `\q` quits.
+
+### After you change code
+
+| You changed | Run |
+|---|---|
+| Backend code | `docker compose --profile app up -d --build api` |
+| Frontend code | `docker compose --profile app up -d --build web` |
+| Only `.env` values | `docker compose --profile app up -d --force-recreate api` |
+| `PUBLIC_API_URL` (the API address the browser uses) | rebuild the web image: `docker compose --profile app up -d --build web` (the address is baked in at build time) |
+
+### Data tasks inside the running stack
+
+| Task | Command |
+|---|---|
+| Re-load the sample resources (safe to repeat; skips existing ones) | `docker compose --profile app exec api python -m backend.scripts.seed_data` |
+| Create the admin account again | `docker compose --profile app exec api python -m backend.scripts.seed_admin` |
+| Run the search evaluation | `docker compose --profile app exec api python -m backend.scripts.evaluate` |
+| Test the AI connection | `docker compose --profile app exec api python -m backend.scripts.check_llm` |
+| Back up the database to a file (Git Bash, macOS, Linux) | `docker compose exec -T db pg_dump -U user vectordb > backup.sql` |
+
+### Start completely fresh
+
+```bash
+docker compose --profile app down -v          # deletes the database and uploaded files
+docker compose --profile app up -d --build    # recreates everything, including the sample data
+```
+
+### Free up disk space
+
+```bash
+docker image prune        # remove unused image layers
+docker builder prune      # clear the build cache (the next build is slow again)
+```
+
+### Where the data lives
+
+Docker volumes keep your data between restarts: `library_pgdata` (database) and `uploads_data` (uploaded files). They are only deleted by `down -v` or `docker volume rm`. The local-development database (`docker compose up -d`) and the full stack use the same `library_pgdata` volume of the same project folder.
+
+### Deploying on a server
+
+Set these in `.env` before the first `up`:
+
+```bash
+APP_ENV=production                    # the API refuses to start with default secrets
+JWT_SECRET=<random 32+ characters>    # e.g. output of: openssl rand -hex 32
+ADMIN_PASSWORD=<a strong password>
+PUBLIC_API_URL=https://api.example.com        # API address as seen from users' browsers
+CORS_ORIGINS=https://library.example.com      # the address users open the web app at
+SEED_DEMO_DATA=0                      # do not load the sample resources
+```
+
+Then run `docker compose --profile app up -d --build`. Put a reverse proxy with HTTPS (Caddy, nginx, Traefik) in front of ports 8080 and 8000, and do not expose the database port publicly.
+
+---
 
 ## Configuration
 
@@ -85,7 +215,8 @@ All settings are environment variables, read from `.env` (see `.env.example`).
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `DATABASE_URL` | PostgreSQL connection string | `postgresql://user:password@localhost:5433/vectordb` |
+| `DATABASE_URL` | PostgreSQL connection string (local development) | `postgresql://user:password@localhost:5433/vectordb` |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Database credentials used by Docker | `user`, `password`, `vectordb` |
 | `APP_ENV` | `production` makes the API refuse to start with the default `JWT_SECRET` or admin password | `development` |
 | `JWT_SECRET` | Signs login tokens. Use 32+ random characters in production | dev placeholder |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Account created by `seed_admin` | `admin@university.edu` / `admin12345` |
@@ -94,10 +225,32 @@ All settings are environment variables, read from `.env` (see `.env.example`).
 | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Main model, and the lighter one used if the main model is overloaded | `gemini-flash-latest`, `gemini-flash-lite-latest` |
 | `AI_RATE_LIMIT_PER_MIN` | AI requests per user per minute (protects free-tier quotas) | `10` |
 | `UPLOAD_DIR`, `MAX_UPLOAD_MB` | Where uploaded files are stored, and the size limit | `uploads`, `20` |
-| `CORS_ORIGINS` | Comma-separated browser origins allowed to call the API | `http://localhost:5173,http://127.0.0.1:5173` |
-| `VITE_API_URL` | (frontend) API address used by the browser | `http://localhost:8000` |
+| `CORS_ORIGINS` | Comma-separated browser origins allowed to call the API | `http://localhost:5173,http://127.0.0.1:5173` (Docker: `http://localhost:8080,...`) |
+| `SEED_DEMO_DATA` | Docker only: load the sample resources on start | `1` |
+| `PUBLIC_API_URL` | Docker only: API address used by the browser | `http://localhost:8000` |
+| `VITE_API_URL` | Frontend dev server: API address used by the browser | `http://localhost:8000` |
 
-Search, bookmarks, history and management work **without any API key**. Only the AI features (ask, summaries, suggestions) need an LLM provider. Verify yours with `python -m backend.scripts.check_llm`.
+Search, bookmarks, history and management work **without any API key**. Only the AI features (ask, summaries, suggestions) need an LLM provider. Free options: Gemini and Groq have free tiers, and Ollama runs locally.
+
+## Accounts and roles
+
+| Role | Can do |
+|---|---|
+| **student** | Search, view resources, bookmarks, history, AI features. Everyone who registers becomes a student. |
+| **librarian** | Everything a student can, plus add/edit/delete resources and attach files (**Manage** page) |
+| **admin** | Everything a librarian can, plus change roles and delete accounts (**Users** page) |
+
+To make someone a librarian: they register, then an admin changes their role on the **Users** page.
+
+The first admin comes from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`, so set a strong password there **before the first start**. There is no "change password" screen, and an admin cannot delete their own account. To replace the admin later (or if you forget the password), create a second admin with a different email, sign in as it, and delete the old account on the **Users** page:
+
+```bash
+# Docker
+docker compose --profile app exec -e ADMIN_EMAIL=new.admin@university.edu -e ADMIN_PASSWORD='a-strong-password' api python -m backend.scripts.seed_admin
+
+# Local development: set ADMIN_EMAIL and ADMIN_PASSWORD in .env, then
+python -m backend.scripts.seed_admin
+```
 
 ## API overview
 
@@ -117,12 +270,17 @@ Interactive documentation is served at `/docs`. All endpoints except register an
 ## Testing
 
 ```bash
-pytest backend/tests          # backend: needs the database running; loads the embedding model
-cd frontend && npm test       # frontend component and API-client tests
-cd frontend && npm run lint && npm run build
+# Backend (needs the database running: docker compose up -d)
+pytest backend/tests
+
+# Frontend
+cd frontend
+npm test            # component and API-client tests
+npm run lint
+npm run build
 ```
 
-Backend tests run against the real database and clean up after themselves. The AI endpoints are tested with a fake model and with mocked HTTP for the provider clients, so no API key or network access is needed.
+Backend tests run against the real database and clean up after themselves; the first run downloads the embedding model. The AI endpoints are tested with a fake model and with mocked HTTP for the provider clients, so no API key or network access is needed.
 
 ## Evaluation and results
 
@@ -146,6 +304,24 @@ Results on the **23 held-out queries** (those not used while building the system
 
 **Read these numbers with care.** The collection is small and the queries and labels were written by the system's author, so they show that the approach works and how the methods compare; they are not a general benchmark. Having a librarian label additional queries would be stronger evidence. One known weakness: the out-of-collection query *"marathon training plan for beginners"* wrongly matched the Machine Learning textbook ("training", "beginners"), just above the 0.25 similarity cutoff (3 of 4 such queries were rejected correctly by semantic and hybrid search, all 4 by keyword).
 
+## Troubleshooting
+
+| Problem | Cause and fix |
+|---|---|
+| `failed to connect to the docker API` / `dockerDesktopLinuxEngine` not found | Docker Desktop is not running. Start it, wait until it reports "running", and retry. |
+| Port 5432 is already used | A local PostgreSQL owns it. The project's database deliberately uses host port **5433**, so no change is needed. |
+| `port is already allocated` on 8000 or 8080 | Another program (often a local `uvicorn` or a running Docker `api`) uses it. Stop that one, or change the left side of the port mapping in `docker-compose.yml`. |
+| `password authentication failed for user "user"` in local development | `DATABASE_URL` points at the wrong server. It must use port **5433** (the Docker database), not 5432. |
+| `OSError: [Errno 22] Invalid argument` when importing Python packages or running npm | The virtual environment or `node_modules` is inside a OneDrive folder. Create them outside it. |
+| Web app shows "Cannot reach the server" | The API is not running, or the browser's origin is missing from `CORS_ORIGINS`. Check `docker compose --profile app ps` and the API logs. |
+| After changing `PUBLIC_API_URL` the web app still calls the old address | It is baked into the web image. Rebuild: `docker compose --profile app up -d --build web`. |
+| AI features say "not configured" | No key for the selected provider. Set `GEMINI_API_KEY` in `.env`, then `docker compose --profile app up -d --force-recreate api` (or restart `uvicorn`). |
+| AI features say the service is overloaded or rate-limited | Free tiers have limits and are sometimes busy. Wait a minute and retry; the client already falls back to a lighter model once. |
+| API container exits at start with "Refusing to start in production" | `APP_ENV=production` with the default secrets. Set a real `JWT_SECRET` (32+ characters) and `ADMIN_PASSWORD`. |
+| First search is slow | The embedding model loads on first use (a few seconds). Later searches take milliseconds. |
+| Seeded PDFs cannot be downloaded after resetting only the uploads | The database remembers file paths. Reset both together with `down -v`. |
+| Forgot the admin password | Create a second admin with a different email (see [Accounts and roles](#accounts-and-roles)), sign in as it and delete the old one. No data is lost. |
+
 ## Limitations
 
 - Hybrid scores come from rank fusion, so they order results but are not a meaningful "% match"; the UI shows the score only for semantic and keyword modes.
@@ -154,6 +330,7 @@ Results on the **23 held-out queries** (those not used while building the system
 - AI answers depend on the retrieved passages and on the language model; always check the cited sources. Free LLM tiers have rate limits and are sometimes overloaded (the client retries once with a lighter model).
 - The JWT is stored in the browser's `localStorage`, which is simple but exposed to XSS; the frontend never renders model or document text as HTML.
 - Search history stores only the query text, not the filters used.
+- Resources have generated gradient covers because the library data contains no cover images.
 
 ## Project structure
 
@@ -169,4 +346,5 @@ frontend/      React app (src/pages, src/components, src/test), Dockerfile, ngin
 data/          seed.json, docs/ (long sample texts), eval_queries.json, eval_results.*
 docker/        container entrypoint
 Dockerfile     API image · docker-compose.yml  database (+ api, web with --profile app)
+requirements.txt (runtime, pinned) · requirements-dev.txt (adds pytest) · .env.example
 ```
