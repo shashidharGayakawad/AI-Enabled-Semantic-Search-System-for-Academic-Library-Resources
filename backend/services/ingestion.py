@@ -5,7 +5,7 @@ from pathlib import Path
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from .. import embeddings
+from .. import embeddings, storage
 from ..models import Chunk, Resource
 
 CHUNK_WORDS = 200
@@ -88,5 +88,6 @@ def ingest_file(db: Session, resource: Resource, path: Path) -> int:
 
 
 def reingest_stored_file(db: Session, resource: Resource) -> None:
-    if resource.file_path and Path(resource.file_path).exists():
-        ingest_file(db, resource, Path(resource.file_path))
+    path = storage.resolve(resource.file_path)
+    if path and path.exists():
+        ingest_file(db, resource, path)

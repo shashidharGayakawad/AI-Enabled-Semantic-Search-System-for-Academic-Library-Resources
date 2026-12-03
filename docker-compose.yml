@@ -42,7 +42,9 @@ services:
       OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
-      - uploads_data:/app/uploads
+      # The project's uploads folder is shared with local development, so files attached in either
+      # setup are available in both (the database stores only file names).
+      - ./uploads:/app/uploads
     restart: unless-stopped
 
   web:
@@ -59,4 +61,3 @@ services:
 
 volumes:
   library_pgdata:
-  uploads_data:

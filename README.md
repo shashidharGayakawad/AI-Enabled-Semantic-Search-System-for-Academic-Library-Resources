@@ -142,7 +142,7 @@ export COMPOSE_PROFILES=app          # PowerShell: $env:COMPOSE_PROFILES = "app"
 | Stop (keeps all data) | `docker compose --profile app stop` |
 | Start again after a stop | `docker compose --profile app start` |
 | Remove containers (keeps data volumes) | `docker compose --profile app down` |
-| **Remove containers and ALL data** (database and uploaded files) | `docker compose --profile app down -v` |
+| **Remove containers and the database** (uploaded files stay in the `uploads/` folder) | `docker compose --profile app down -v` |
 
 ### Logs and debugging
 
@@ -177,7 +177,7 @@ Useful SQL: `\dt` lists tables, `select count(*) from resources;` counts resourc
 ### Start completely fresh
 
 ```bash
-docker compose --profile app down -v          # deletes the database and uploaded files
+docker compose --profile app down -v          # deletes the database (also empty the uploads/ folder for a clean slate)
 docker compose --profile app up -d --build    # recreates everything, including the sample data
 ```
 
@@ -190,7 +190,7 @@ docker builder prune      # clear the build cache (the next build is slow again)
 
 ### Where the data lives
 
-Docker volumes keep your data between restarts: `library_pgdata` (database) and `uploads_data` (uploaded files). They are only deleted by `down -v` or `docker volume rm`. The local-development database (`docker compose up -d`) and the full stack use the same `library_pgdata` volume of the same project folder.
+Your data lives in two places that survive restarts: the `library_pgdata` Docker volume (the database) and the project's `uploads/` folder (uploaded files). Local development and the Docker stack share both, so files attached in either setup work in the other: the database stores only file *names*, which each setup looks up in its own `UPLOAD_DIR`. The database volume is deleted only by `down -v` or `docker volume rm`; the `uploads/` folder is never deleted by Docker.
 
 ### Deploying on a server
 
@@ -319,7 +319,7 @@ Results on the **23 held-out queries** (those not used while building the system
 | AI features say the service is overloaded or rate-limited | Free tiers have limits and are sometimes busy. Wait a minute and retry; the client already falls back to a lighter model once. |
 | API container exits at start with "Refusing to start in production" | `APP_ENV=production` with the default secrets. Set a real `JWT_SECRET` (32+ characters) and `ADMIN_PASSWORD`. |
 | First search is slow | The embedding model loads on first use (a few seconds). Later searches take milliseconds. |
-| Seeded PDFs cannot be downloaded after resetting only the uploads | The database remembers file paths. Reset both together with `down -v`. |
+| A resource's PDF download returns 404 | Its file is missing from the `uploads/` folder (for example after emptying it). Re-attach the file on the Manage page, or reset with `down -v` and an empty `uploads/` folder. |
 | Forgot the admin password | Create a second admin with a different email (see [Accounts and roles](#accounts-and-roles)), sign in as it and delete the old one. No data is lost. |
 
 ## Limitations

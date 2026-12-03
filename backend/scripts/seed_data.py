@@ -80,7 +80,7 @@ def main() -> None:
                 stored = upload_dir / f"{uuid.uuid4().hex}.pdf"
                 shutil.copyfile(pdf_path, stored)
                 n = ingestion.ingest_file(db, resource, stored)
-                resource.file_path = str(stored)
+                resource.file_path = stored.name  # name only; resolved inside UPLOAD_DIR
                 print(f"  {identifier}: attached PDF, {n} chunk(s)")
             created += 1
         db.commit()

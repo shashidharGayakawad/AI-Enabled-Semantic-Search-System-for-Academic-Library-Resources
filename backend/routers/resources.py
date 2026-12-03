@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, defer
 
-from .. import auth, config, schemas
+from .. import auth, config, schemas, storage
 from ..database import get_db
 from ..models import Bookmark, Chunk, Resource, User
 from ..services import ingestion
@@ -51,9 +51,8 @@ def _get_or_404(db: Session, resource_id: int) -> Resource:
     return resource
 
 
-def _remove_file(path: str | None) -> None:
-    if path:
-        Path(path).unlink(missing_ok=True)
+def _remove_file(stored: str | None) -> None:
+    storage.remove(stored)
 
 
 @router.post("", response_model=schemas.ResourceOut, status_code=status.HTTP_201_CREATED)
@@ -205,18 +204,19 @@ def upload_file(
         db.rollback()
         raise
 
-    old_path = resource.file_path
-    resource.file_path = str(dest)
+    old_file = resource.file_path
+    resource.file_path = dest.name  # store the name only; see backend/storage.py
     db.commit()
     db.refresh(resource)
-    if old_path != str(dest):
-        _remove_file(old_path)
+    if old_file and storage.resolve(old_file) != storage.resolve(dest.name):
+        _remove_file(old_file)
     return resource
 
 
 @router.get("/{resource_id}/file")
 def download_file(resource_id: int, db: Session = Depends(get_db), _: User = Depends(auth.get_current_user)):
     resource = _get_or_404(db, resource_id)
-    if not resource.file_path or not Path(resource.file_path).exists():
+    path = storage.resolve(resource.file_path)
+    if path is None or not path.exists():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No file attached to this resource")
-    return FileResponse(resource.file_path, filename=f"{_norm_title(resource.title).replace(' ', '_')[:60]}{Path(resource.file_path).suffix}")
+    return FileResponse(path, filename=f"{_norm_title(resource.title).replace(' ', '_')[:60]}{path.suffix}")

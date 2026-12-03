@@ -171,8 +171,9 @@ def test_pdf_upload_chunks_and_replace(staff, student, tmp_path):
     with SessionLocal() as db:
         chunks = db.scalars(select(Chunk).where(Chunk.resource_id == res["id"])).all()
         assert chunks and all("Medieval" in c.text or "castles" in c.text for c in chunks)
-    from pathlib import Path
-    assert not Path(old_path).exists()
+    from backend import storage
+    assert "/" not in old_path and "\\" not in old_path  # only the file name is stored
+    assert not storage.resolve(old_path).exists()  # the replaced file was deleted
 
     # deleting the resource removes chunks and file
     assert client.delete(f"/resources/{res['id']}", headers=staff).status_code == 204
