@@ -25,11 +25,18 @@ export function AuthProvider({ children }) {
     setUser(null)
   }, [])
 
+  // Re-read the signed-in user from the server, e.g. after their own role was changed.
+  const refresh = useCallback(async () => {
+    const fresh = await api.me()
+    setUser(fresh)
+    return fresh
+  }, [])
+
   const value = useMemo(() => ({
-    user, loading, login, logout,
+    user, loading, login, logout, refresh,
     isStaff: !!user && (user.role === 'librarian' || user.role === 'admin'),
     isAdmin: !!user && user.role === 'admin',
-  }), [user, loading, login, logout])
+  }), [user, loading, login, logout, refresh])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

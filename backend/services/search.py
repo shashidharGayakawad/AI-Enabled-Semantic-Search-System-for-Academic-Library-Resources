@@ -249,6 +249,7 @@ def search(
             "id": r.id, "title": r.title, "authors": r.authors, "abstract": r.abstract, "year": r.year,
             "subject": r.subject, "type": r.type, "identifier": r.identifier, "department": r.department,
             "has_file": r.has_file, "created_at": r.created_at, "updated_at": r.updated_at,
+            "total_copies": r.total_copies, "available_copies": r.available_copies,
             "score": None if browsing else round(c.score, 4),
             "snippet": make_snippet(c.source_text or r.abstract, query) if not browsing else make_snippet(r.abstract, ""),
             "matched_by": c.matched_by,

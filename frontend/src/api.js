@@ -99,6 +99,22 @@ export const api = {
   summarizeResults: (query, top_k = 5) => request('/ai/summarize-results', { method: 'POST', json: { query, top_k } }),
   suggestions: (q) => request('/ai/suggestions', { params: { q } }),
 
+  // borrowing
+  requestLoan: (resource_id) => request('/loans', { method: 'POST', json: { resource_id } }),
+  myLoans: () => request('/loans/mine'),
+  cancelLoan: (id) => request(`/loans/${id}/cancel`, { method: 'POST' }),
+  loans: (view, params) => request('/loans', { params: { view, ...params } }),
+  loanCounts: () => request('/loans/counts'),
+  assignLoan: (id) => request(`/loans/${id}/assign`, { method: 'POST' }),
+  rejectLoan: (id, note) => request(`/loans/${id}/reject`, { method: 'POST', json: { note: note || null } }),
+  collectLoan: (id) => request(`/loans/${id}/collect`, { method: 'POST' }),
+  returnLoan: (id) => request(`/loans/${id}/return`, { method: 'POST' }),
+
+  // notifications
+  notifications: (limit = 20) => request('/notifications', { params: { limit } }),
+  readNotification: (id) => request(`/notifications/${id}/read`, { method: 'POST' }),
+  readAllNotifications: () => request('/notifications/read-all', { method: 'POST' }),
+
   // librarian / admin
   listResources: (params) => request('/resources', { params }),
   createResource: (data) => request('/resources', { method: 'POST', json: data }),

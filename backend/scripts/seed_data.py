@@ -70,6 +70,7 @@ def main() -> None:
                 title=entry["title"], authors=entry["authors"], abstract=entry["abstract"],
                 year=entry["year"], subject=entry["subject"], type=ResourceType(entry["type"]),
                 identifier=identifier, department=entry["department"],
+                total_copies=entry.get("copies", 3 if entry["type"] == "book" else 1),
             )
             ingestion.embed_abstract(resource)
             db.add(resource)

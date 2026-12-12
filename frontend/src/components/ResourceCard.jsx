@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Chip, TypeBadge } from './ui'
 import Thumb from './Thumb'
+import Availability from './Availability'
 
 const matchLabels = { semantic: 'Meaning match', keyword: 'Keyword match' }
 
@@ -21,6 +22,7 @@ export default function ResourceCard({ resource, showScore = false, actions, foo
               {r.subject && <Chip>{r.subject}</Chip>}
               {r.year && <span className="text-xs text-white/55">{r.year}</span>}
               {r.has_file && <Chip className="!border-emerald-200/30 !bg-emerald-300/20 !text-emerald-100">Full text</Chip>}
+              <Availability resource={r} compact />
             </div>
             <h3 className="text-base font-semibold leading-snug">
               <Link to={`/resources/${r.id}`} className="text-white hover:underline">{r.title}</Link>

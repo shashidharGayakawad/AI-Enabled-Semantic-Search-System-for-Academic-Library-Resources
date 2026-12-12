@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { toPayload, fromResource } from './manageUtils'
+import Availability from '../components/Availability'
 import { Button, Card, ErrorBox, Field, Notice, PageHeader, Pagination, Spinner, TypeBadge, inputCls } from '../components/ui'
 
 const PAGE_SIZE = 15
 const TYPES = ['book', 'paper', 'thesis', 'journal']
-const EMPTY = { title: '', authors: '', abstract: '', year: '', subject: '', type: 'book', identifier: '', department: '' }
+const EMPTY = { title: '', authors: '', abstract: '', year: '', subject: '', type: 'book', identifier: '', department: '', total_copies: 1 }
 
 function ResourceDialog({ resource, onClose, onSaved }) {
   // `record` is the saved resource. It is set once a new resource has been created, so that a retry
@@ -81,9 +82,14 @@ function ResourceDialog({ resource, onClose, onSaved }) {
             <input id="m-dept" maxLength={100} className={inputCls} value={form.department} onChange={set('department')} />
           </Field>
         </div>
-        <Field label="ISBN or DOI" htmlFor="m-id" hint="Must be unique in the library">
-          <input id="m-id" maxLength={100} className={inputCls} value={form.identifier} onChange={set('identifier')} />
-        </Field>
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
+          <Field label="ISBN or DOI" htmlFor="m-id" hint="Must be unique in the library">
+            <input id="m-id" maxLength={100} className={inputCls} value={form.identifier} onChange={set('identifier')} />
+          </Field>
+          <Field label="Copies owned" htmlFor="m-copies" hint="0 = digital only">
+            <input id="m-copies" type="number" min="0" max="1000" required className={inputCls} value={form.total_copies} onChange={set('total_copies')} />
+          </Field>
+        </div>
         <Field label={editing && record.has_file ? 'Replace full-text file' : 'Full-text file (optional)'} htmlFor="m-file" hint="PDF, TXT or MD, up to 20 MB. The text is extracted and indexed for search.">
           <input id="m-file" type="file" accept=".pdf,.txt,.md" onChange={(e) => setFile(e.target.files?.[0] || null)}
             className="block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-white/15 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white" />
@@ -146,7 +152,7 @@ export default function Manage() {
           <Card className="overflow-x-auto !p-0">
             <table className="w-full min-w-[34rem] text-left text-sm">
               <thead className="border-b border-white/10 text-xs uppercase tracking-wide text-white/50">
-                <tr><th className="px-4 py-2">Title</th><th className="px-2 py-2">Type</th><th className="px-2 py-2">Year</th><th className="px-2 py-2">File</th><th className="px-4 py-2 text-right">Actions</th></tr>
+                <tr><th className="px-4 py-2">Title</th><th className="px-2 py-2">Type</th><th className="px-2 py-2">Year</th><th className="px-2 py-2">File</th><th className="px-2 py-2">Available</th><th className="px-4 py-2 text-right">Actions</th></tr>
               </thead>
               <tbody className="divide-y divide-white/10">
                 {state.data.items.map((r) => (
@@ -155,6 +161,7 @@ export default function Manage() {
                     <td className="px-2 py-2.5"><TypeBadge type={r.type} /></td>
                     <td className="px-2 py-2.5">{r.year || '—'}</td>
                     <td className="px-2 py-2.5">{r.has_file ? 'Yes' : '—'}</td>
+                    <td className="whitespace-nowrap px-2 py-2.5"><Availability resource={r} compact /></td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-right">
                       <Button variant="ghost" onClick={() => setDialog({ resource: r })} aria-label={`Edit ${r.title}`}>Edit</Button>
                       <Button variant="ghost" onClick={() => remove(r)} aria-label={`Delete ${r.title}`} className="!text-red-600">Delete</Button>

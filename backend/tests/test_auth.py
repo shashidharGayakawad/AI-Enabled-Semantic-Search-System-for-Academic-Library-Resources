@@ -2,12 +2,13 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
+from sqlalchemy import delete, func, select
 
 from backend.auth import hash_password
 from backend.database import SessionLocal
 from backend.main import app
-from backend.models import Role, User
+from backend.models import Bookmark, Role, SearchHistory, User
+from backend.routers import users as users_router
 
 client = TestClient(app)
 PASSWORD = "secret-pass-1"
@@ -115,8 +116,69 @@ def test_admin_can_manage_roles(created):
     assert client.get("/auth/me", headers=_headers(student_token)).status_code == 401
 
 
-def test_admin_cannot_demote_or_delete_self(created):
+def _me(token) -> dict:
+    return client.get("/auth/me", headers=_headers(token)).json()
+
+
+def test_admin_can_step_down_when_another_admin_exists(created):
+    old = _login(_make_admin(created)).json()["access_token"]
+    new = _login(_make_admin(created)).json()["access_token"]
+    r = client.patch(f"/users/{_me(old)['id']}/role", json={"role": "librarian"}, headers=_headers(old))
+    assert r.status_code == 200 and r.json()["role"] == "librarian"
+    assert client.get("/users", headers=_headers(old)).status_code == 403   # admin rights end immediately
+    assert client.get("/users", headers=_headers(new)).status_code == 200   # the other admin is unaffected
+
+
+def test_admin_can_delete_own_account_when_another_admin_exists(created):
+    old = _login(_make_admin(created)).json()["access_token"]
+    _login(_make_admin(created))
+    assert client.delete(f"/users/{_me(old)['id']}", headers=_headers(old)).status_code == 204
+    assert client.get("/auth/me", headers=_headers(old)).status_code == 401  # the deleted account is logged out
+
+
+def test_handing_over_admin_to_a_new_person(created):
+    """Old admin promotes a registered student; the new admin then removes the old admin's rights."""
+    old = _login(_make_admin(created)).json()["access_token"]
+    student_email = _register(created)
+    student = _login(student_email).json()["access_token"]
+    student_id = _me(student)["id"]
+    r = client.patch(f"/users/{student_id}/role", json={"role": "admin"}, headers=_headers(old))
+    assert r.status_code == 200 and r.json()["role"] == "admin"
+    assert client.get("/users", headers=_headers(student)).status_code == 200   # now an admin, same token
+    r = client.patch(f"/users/{_me(old)['id']}/role", json={"role": "student"}, headers=_headers(student))
+    assert r.status_code == 200 and client.get("/users", headers=_headers(old)).status_code == 403
+
+
+def test_the_only_admin_cannot_be_demoted_or_deleted(created, monkeypatch):
     token = _login(_make_admin(created)).json()["access_token"]
-    my_id = client.get("/auth/me", headers=_headers(token)).json()["id"]
-    assert client.patch(f"/users/{my_id}/role", json={"role": "student"}, headers=_headers(token)).status_code == 400
+    my_id = _me(token)["id"]
+    # The shared test database also holds the real admin, so simulate "only one admin exists".
+    monkeypatch.setattr(users_router, "_admins_locked", lambda db: [object()])
+    r = client.patch(f"/users/{my_id}/role", json={"role": "student"}, headers=_headers(token))
+    assert r.status_code == 400 and "only admin" in r.json()["detail"]
     assert client.delete(f"/users/{my_id}", headers=_headers(token)).status_code == 400
+    assert client.get("/users", headers=_headers(token)).status_code == 200    # still an admin
+    # the protection concerns admins only: changing a student's role is still fine
+    student_id = _me(_login(_register(created)).json()["access_token"])["id"]
+    r = client.patch(f"/users/{student_id}/role", json={"role": "librarian"}, headers=_headers(token))
+    assert r.status_code == 200
+
+
+def test_deleting_a_student_also_removes_their_bookmarks_and_history(created):
+    admin = _headers(_login(_make_admin(created)).json()["access_token"])
+    student = _headers(_login(_register(created)).json()["access_token"])
+    student_id = client.get("/auth/me", headers=student).json()["id"]
+    res = client.post("/resources", headers=admin, json={
+        "title": f"ZZTEST cascade {uuid.uuid4().hex[:6]}", "type": "book", "abstract": "temporary", "year": 2001}).json()
+    try:
+        assert client.put(f"/bookmarks/{res['id']}", headers=student).status_code == 204
+        assert client.get("/search", params={"q": "zztest cascade"}, headers=student).status_code == 200
+        with SessionLocal() as db:
+            assert db.scalar(select(func.count()).select_from(Bookmark).where(Bookmark.user_id == student_id)) == 1
+            assert db.scalar(select(func.count()).select_from(SearchHistory).where(SearchHistory.user_id == student_id)) == 1
+        assert client.delete(f"/users/{student_id}", headers=admin).status_code == 204
+        with SessionLocal() as db:
+            assert db.scalar(select(func.count()).select_from(Bookmark).where(Bookmark.user_id == student_id)) == 0
+            assert db.scalar(select(func.count()).select_from(SearchHistory).where(SearchHistory.user_id == student_id)) == 0
+    finally:
+        client.delete(f"/resources/{res['id']}", headers=admin)

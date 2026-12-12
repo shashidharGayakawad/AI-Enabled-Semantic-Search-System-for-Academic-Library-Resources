@@ -4,6 +4,7 @@ import { RequireAuth, RoleGate } from './components/Layout'
 import Ask from './pages/Ask'
 import { Login, Register } from './pages/AuthPages'
 import { Bookmarks, History } from './pages/Lists'
+import { LoanDesk, MyLoans } from './pages/Loans'
 import Manage from './pages/Manage'
 import ResourceDetail from './pages/ResourceDetail'
 import Search from './pages/Search'
@@ -32,8 +33,10 @@ export default function App() {
             <Route path="/ask" element={<Ask />} />
             <Route path="/bookmarks" element={<Bookmarks />} />
             <Route path="/history" element={<History />} />
+            <Route path="/my-loans" element={<MyLoans />} />
             <Route element={<RoleGate role="staff" />}>
               <Route path="/manage" element={<Manage />} />
+              <Route path="/loans" element={<LoanDesk />} />
             </Route>
             <Route element={<RoleGate role="admin" />}>
               <Route path="/users" element={<Users />} />

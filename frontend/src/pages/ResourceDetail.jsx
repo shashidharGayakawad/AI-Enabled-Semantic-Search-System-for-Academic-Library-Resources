@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, downloadFile } from '../api'
 import { useAuth } from '../auth'
 import BookmarkButton from '../components/BookmarkButton'
+import BorrowPanel from '../components/BorrowPanel'
 import Thumb from '../components/Thumb'
 import TileCard from '../components/TileCard'
 import { Button, ButtonLink, Chip, ErrorBox, Spinner, TypeBadge } from '../components/ui'
@@ -26,6 +27,12 @@ export default function ResourceDetail() {
       .catch((error) => { if (!cancelled) setState({ loading: false, error, resource: null, similar: [] }) })
     return () => { cancelled = true }
   }, [id])
+
+  // Refresh the resource (copies, queue, my request) after a borrow action, keeping the similar list.
+  async function reload() {
+    const resource = await api.getResource(id)
+    setState((s) => ({ ...s, resource }))
+  }
 
   async function loadSummary() {
     setSummary({ loading: true, error: null, text: null })
@@ -76,6 +83,8 @@ export default function ResourceDetail() {
             <h1 className="text-3xl font-semibold leading-tight tracking-tight">{r.title}</h1>
             {r.authors?.length > 0 && <p className="mt-2 text-white/65">{r.authors.join(', ')}</p>}
             {r.identifier && <p className="mt-3 text-sm text-white/55">Identifier: <code className="rounded-md bg-white/10 px-1.5">{r.identifier}</code></p>}
+
+            <BorrowPanel resource={r} onChange={reload} />
 
             {r.abstract && (
               <section className="mt-5">

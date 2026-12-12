@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import BookmarkButton from './BookmarkButton'
 import Thumb from './Thumb'
+import Availability from './Availability'
 
 // Compact "cover" card for horizontal rows such as "You might like" and "Similar resources".
 export default function TileCard({ resource, label, caption, bookmark }) {
@@ -19,6 +20,7 @@ export default function TileCard({ resource, label, caption, bookmark }) {
           <p className="mt-1 line-clamp-1 text-xs text-white/55">
             {caption || (r.authors?.length ? r.authors.join(', ') : r.subject)}
           </p>
+          <div className="mt-2"><Availability resource={r} compact /></div>
         </div>
       </Link>
       {bookmark && (

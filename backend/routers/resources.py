@@ -9,8 +9,9 @@ from sqlalchemy.orm import Session, defer
 
 from .. import auth, config, schemas, storage
 from ..database import get_db
-from ..models import Bookmark, Chunk, Resource, User
+from ..models import ACTIVE_LOAN_STATUSES, COPY_HOLDING_STATUSES, Bookmark, Chunk, Loan, LoanStatus, Resource, User
 from ..services import ingestion
+from . import loans
 
 router = APIRouter(prefix="/resources", tags=["resources"])
 
@@ -92,6 +93,14 @@ def get_resource(resource_id: int, db: Session = Depends(get_db), user: User = D
         select(Bookmark.id).where(Bookmark.user_id == user.id, Bookmark.resource_id == resource.id)
     ) is not None
     detail.chunk_count = db.scalar(select(func.count()).select_from(Chunk).where(Chunk.resource_id == resource.id))
+    detail.queue_length = db.scalar(
+        select(func.count()).select_from(Loan).where(Loan.resource_id == resource.id, Loan.status == LoanStatus.pending)
+    )
+    my_loan = db.scalar(
+        select(Loan).where(Loan.user_id == user.id, Loan.resource_id == resource.id, Loan.status.in_(ACTIVE_LOAN_STATUSES))
+    )
+    if my_loan:
+        detail.my_loan = loans.to_out(db, [my_loan])[0]
     return detail
 
 
@@ -138,6 +147,18 @@ def update_resource(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "title cannot be null")
     if "authors" in changes and changes["authors"] is None:
         changes["authors"] = []
+    if "total_copies" in changes:
+        if changes["total_copies"] is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "total_copies cannot be null")
+        held = db.scalar(
+            select(func.count()).select_from(Loan)
+            .where(Loan.resource_id == resource.id, Loan.status.in_(COPY_HOLDING_STATUSES))
+        )
+        if changes["total_copies"] < held:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"{held} cop{'y is' if held == 1 else 'ies are'} reserved or on loan; total copies cannot be lower than that",
+            )
     if "identifier" in changes:
         changes["identifier"] = _clean_identifier(changes["identifier"])
 

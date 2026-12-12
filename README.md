@@ -11,7 +11,8 @@ Search a university library by **meaning**, not just keywords. A student can typ
 | **Search** | Semantic (meaning), keyword (exact words, names, ISBN/DOI) and **hybrid** search; filters (type, subject, department, author, year range); sorting; pagination; snippets showing the matching passage |
 | **Full text** | Librarians upload PDF/TXT/MD files. Text is extracted, cleaned, split into overlapping chunks and embedded, so details inside a document are searchable |
 | **Discovery** | Featured resources and a "You might like" row (based on your bookmarks), resource detail page, "similar resources", bookmarks, per-user search history |
-| **AI assistant** | *Ask the library* (retrieval-augmented answers with `[1]`-style citations), AI summaries of a resource or of a result list, related-search suggestions |
+| **AI assistant** | *Ask the library* (retrieval-augmented answers with `[1]`-style citations, which also answers availability questions such as "how many copies of X are available?" from live catalog records), AI summaries of a resource or of a result list, related-search suggestions |
+| **Borrowing** | Every resource shows its copies ("2 of 3 available"). Users request to borrow and join a queue; librarians assign copies from the **Loan desk**, choosing who gets one based on availability; the user is notified to collect it; the 15-day loan starts on collection and returns put the copy back on the shelf. A notification bell shows unread updates |
 | **Accounts** | Register/login (JWT), three roles: **student**, **librarian**, **admin** |
 | **Management** | Librarians add, edit, delete resources and attach files; duplicates (same ISBN/DOI, or same title and year) are rejected; admins manage user roles |
 | **Interface** | Dark "frosted glass" design with a pill search bar, tab navigation, a featured-resource carousel and cover cards; responsive down to phone width |
@@ -240,9 +241,13 @@ Search, bookmarks, history and management work **without any API key**. Only the
 | **librarian** | Everything a student can, plus add/edit/delete resources and attach files (**Manage** page) |
 | **admin** | Everything a librarian can, plus change roles and delete accounts (**Users** page) |
 
-To make someone a librarian: they register, then an admin changes their role on the **Users** page.
+**Managing accounts (admin, on the Users page)**
+- **Make a librarian:** the person registers, then an admin changes their role to *librarian*.
+- **Remove an account** (for example a student who registered by mistake or with the wrong email): click **Delete**. Their bookmarks and search history are removed with it.
+- **Hand over as admin:** (1) the new person registers, (2) the current admin sets their role to *admin*, (3) the old admin sets their own role to *student* or *librarian*, or deletes their own account. The app asks for confirmation first and applies the change immediately.
+- **The last admin is protected:** the only remaining admin cannot be demoted or deleted by anyone, so the system always has an admin. Their role and Delete controls are disabled until another admin exists.
 
-The first admin comes from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`, so set a strong password there **before the first start**. There is no "change password" screen, and an admin cannot delete their own account. To replace the admin later (or if you forget the password), create a second admin with a different email, sign in as it, and delete the old account on the **Users** page:
+The first admin comes from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`, so set a strong password there **before the first start**. There is no "change password" screen. If you forget the admin password, create a second admin with a different email, sign in as it, and remove the old account on the **Users** page:
 
 ```bash
 # Docker
@@ -320,7 +325,8 @@ Results on the **23 held-out queries** (those not used while building the system
 | API container exits at start with "Refusing to start in production" | `APP_ENV=production` with the default secrets. Set a real `JWT_SECRET` (32+ characters) and `ADMIN_PASSWORD`. |
 | First search is slow | The embedding model loads on first use (a few seconds). Later searches take milliseconds. |
 | A resource's PDF download returns 404 | Its file is missing from the `uploads/` folder (for example after emptying it). Re-attach the file on the Manage page, or reset with `down -v` and an empty `uploads/` folder. |
-| Forgot the admin password | Create a second admin with a different email (see [Accounts and roles](#accounts-and-roles)), sign in as it and delete the old one. No data is lost. |
+| Forgot the admin password | Create a second admin with a different email (see [Accounts and roles](#accounts-and-roles)), sign in as it and remove the old one. No data is lost. |
+| Cannot demote or delete an admin ("only admin account") | The last remaining admin is protected. Make another user an admin first, then change or remove this one. |
 
 ## Limitations
 

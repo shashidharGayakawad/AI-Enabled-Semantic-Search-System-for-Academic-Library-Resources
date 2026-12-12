@@ -132,7 +132,7 @@ describe('BookmarkButton', () => {
 describe('Manage form payload', () => {
   it('converts form text into the API shape', () => {
     expect(toPayload({ title: ' T ', authors: 'A, B ,, C', abstract: ' ', year: '2020', subject: '', type: 'book', identifier: ' X1 ', department: 'CS' }))
-      .toEqual({ title: 'T', authors: ['A', 'B', 'C'], abstract: null, year: 2020, subject: null, type: 'book', identifier: 'X1', department: 'CS' })
+      .toEqual({ title: 'T', authors: ['A', 'B', 'C'], abstract: null, year: 2020, subject: null, type: 'book', identifier: 'X1', department: 'CS', total_copies: 1 })
     expect(toPayload({ title: 'T', authors: '', abstract: '', year: '', subject: '', type: 'thesis', identifier: '', department: '' }).year).toBeNull()
   })
 })

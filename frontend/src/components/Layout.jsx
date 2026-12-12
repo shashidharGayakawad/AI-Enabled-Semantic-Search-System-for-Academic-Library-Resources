@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useSearchPar
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { Spinner } from './ui'
+import NotificationBell from './NotificationBell'
 import { pillCls } from './styles'
 
 const navCls = ({ isActive }) => pillCls(isActive)
@@ -98,7 +99,8 @@ export default function Layout() {
     { to: '/ask', label: 'Ask the library' },
     { to: '/bookmarks', label: 'Bookmarks' },
     { to: '/history', label: 'History' },
-    ...(isStaff ? [{ to: '/manage', label: 'Manage' }] : []),
+    { to: '/my-loans', label: 'My loans' },
+    ...(isStaff ? [{ to: '/loans', label: 'Loan desk' }, { to: '/manage', label: 'Manage' }] : []),
     ...(isAdmin ? [{ to: '/users', label: 'Users' }] : []),
   ]
 
@@ -113,6 +115,7 @@ export default function Layout() {
           <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
             {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={navCls}>{l.label}</NavLink>)}
           </nav>
+          <NotificationBell />
           <UserMenu />
         </div>
         <nav aria-label="Mobile" className="glass mx-auto mt-2 flex max-w-7xl gap-1 overflow-x-auto rounded-full p-1.5 lg:hidden">

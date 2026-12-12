@@ -328,3 +328,45 @@ def test_other_errors_do_not_trigger_fallback(monkeypatch):
     with pytest.raises(LLMRateLimited):
         GeminiClient(transport=_mock(handler)).generate("s", "p")
     assert len(urls) == 1
+
+
+# ---- catalog questions: copies, availability, library totals --------------------
+
+def test_catalog_question_includes_live_copy_counts(llm, me):
+    with SessionLocal() as db:
+        r = db.scalar(select(Resource).where(Resource.title == PHOTO))
+        original = r.total_copies
+        r.total_copies = original + 5
+        db.commit()
+        expected = rag.records_for(db, [r.id])[r.id]
+    try:
+        llm.reply = "There are copies [1]."
+        body = client.post("/ai/ask", json={"question": f"How many copies of {PHOTO} are available?"}, headers=me).json()
+    finally:
+        with SessionLocal() as db:
+            db.scalar(select(Resource).where(Resource.title == PHOTO)).total_copies = original
+            db.commit()
+    prompt = llm.calls[0]["prompt"]
+    assert body["sources"][0]["title"] == PHOTO  # the title named in the question comes first
+    assert f"{original + 5} copies owned" in expected and expected in prompt and "<library_records>" in prompt
+    assert "Library record" in llm.calls[0]["system"]
+
+
+def test_library_wide_count_question_reaches_the_model(llm, me):
+    llm.reply = "The library holds many books [library records]."
+    body = client.post("/ai/ask", json={"question": "How many books does the library have in total?"}, headers=me).json()
+    assert body["grounded"] is True and len(llm.calls) == 1
+    prompt = llm.calls[0]["prompt"]
+    assert "Titles in the collection:" in prompt and "Physical copies owned:" in prompt and "15 days" in prompt
+
+
+def test_content_questions_get_records_but_not_library_totals(llm, me):
+    client.post("/ai/ask", json={"question": "What does rubisco do in the Calvin cycle?"}, headers=me)
+    prompt = llm.calls[0]["prompt"]
+    assert "Library record:" in prompt and "<library_records>" not in prompt
+
+
+def test_is_catalog_question():
+    assert rag.is_catalog_question("Is Deep Learning available to borrow?")
+    assert rag.is_catalog_question("how many copies of X")
+    assert not rag.is_catalog_question("What does rubisco do in the Calvin cycle?")

@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from .models import ResourceType, Role
+from .models import LoanStatus, ResourceType, Role
 
 
 class UserCreate(BaseModel):
@@ -40,6 +40,7 @@ class ResourceBase(BaseModel):
     type: ResourceType
     identifier: str | None = Field(default=None, max_length=100)  # ISBN or DOI
     department: str | None = Field(default=None, max_length=100)
+    total_copies: int = Field(default=1, ge=0, le=1000)
 
 
 class ResourceCreate(ResourceBase):
@@ -55,6 +56,7 @@ class ResourceUpdate(BaseModel):
     type: ResourceType | None = None
     identifier: str | None = Field(default=None, max_length=100)
     department: str | None = Field(default=None, max_length=100)
+    total_copies: int | None = Field(default=None, ge=0, le=1000)
 
 
 class ResourceOut(ResourceBase):
@@ -62,6 +64,7 @@ class ResourceOut(ResourceBase):
 
     id: int
     has_file: bool
+    available_copies: int = 0
     created_at: datetime
     updated_at: datetime
 
@@ -91,6 +94,8 @@ class SearchResponse(BaseModel):
 class ResourceDetail(ResourceOut):
     is_bookmarked: bool = False
     chunk_count: int = 0
+    my_loan: "LoanOut | None" = None  # the requesting user's open borrow request, if any
+    queue_length: int = 0  # pending requests for this resource
 
 
 class SimilarHit(ResourceOut):
@@ -159,3 +164,68 @@ class ResultsSummaryResponse(BaseModel):
 class SuggestionsResponse(BaseModel):
     query: str
     suggestions: list[str]
+
+
+# ---- Borrowing ----
+
+class LoanCreate(BaseModel):
+    resource_id: int
+
+
+class LoanDecision(BaseModel):
+    note: str | None = Field(default=None, max_length=500)
+
+
+class LoanUser(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    email: EmailStr
+
+
+class LoanResource(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    authors: list[str]
+    type: ResourceType
+    total_copies: int
+    available_copies: int
+
+
+class LoanOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    status: LoanStatus
+    note: str | None = None
+    requested_at: datetime
+    assigned_at: datetime | None = None
+    collected_at: datetime | None = None
+    due_at: datetime | None = None
+    closed_at: datetime | None = None
+    queue_position: int | None = None  # 1 = next in line; only for pending requests
+    overdue: bool = False
+    resource: LoanResource
+    user: LoanUser
+
+
+class NotificationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    message: str
+    resource_id: int | None = None
+    loan_id: int | None = None
+    is_read: bool
+    created_at: datetime
+
+
+class NotificationList(BaseModel):
+    unread: int
+    items: list[NotificationOut]
+
+
+ResourceDetail.model_rebuild()
