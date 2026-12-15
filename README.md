@@ -2,7 +2,7 @@
 
 Search a university library by **meaning**, not just keywords. A student can type *"how do computers recognize pictures"* and find *Deep Neural Networks for Image Recognition*, even though the two share no words. The system also finds exact names, titles and ISBN/DOIs, searches inside uploaded full-text documents, recommends similar resources, and answers questions from the library's own content with numbered citations.
 
-**Contents:** [Features](#features) · [Architecture](#architecture) · [How to run](#how-to-run) · [Docker command reference](#docker-command-reference) · [Configuration](#configuration) · [Accounts and roles](#accounts-and-roles) · [API overview](#api-overview) · [Testing](#testing) · [Evaluation and results](#evaluation-and-results) · [Comparison with prior methods](#comparison-with-prior-methods) · [Research paper](#research-paper) · [Troubleshooting](#troubleshooting) · [Limitations](#limitations) · [Project structure](#project-structure)
+**Contents:** [Features](#features) · [Architecture](#architecture) · [How to run](#how-to-run) · [Docker command reference](#docker-command-reference) · [Configuration](#configuration) · [Accounts and roles](#accounts-and-roles) · [API overview](#api-overview) · [Testing](#testing) · [Evaluation and results](#evaluation-and-results) · [Comparison with prior methods](#comparison-with-prior-methods) · [Troubleshooting](#troubleshooting) · [Limitations](#limitations) · [Project structure](#project-structure)
 
 ## Features
 
@@ -26,15 +26,18 @@ flowchart LR
     A --> S[Search service<br/>keyword / semantic / hybrid]
     A --> I[Ingestion service<br/>extract, clean, chunk, embed]
     A --> R[RAG service<br/>retrieve, prompt, cite]
+    A --> LN[Loans + notifications<br/>queue, loan desk, due dates]
     S & I & R --> E[Embedding model<br/>all-MiniLM-L6-v2, local]
-    S & I & R --> D[(PostgreSQL 16 + pgvector<br/>HNSW and full-text indexes)]
+    S & I & R & LN --> D[(PostgreSQL 16 + pgvector<br/>HNSW and full-text indexes)]
     R -->|grounded prompt| L[LLM<br/>Gemini / Groq / Ollama / Claude]
     I --> F[(Uploaded files)]
 ```
 
 **How a search works.** The query is embedded and compared with every abstract and every document chunk using cosine similarity (pgvector, HNSW index). In parallel, Postgres full-text search matches exact words and identifiers. *Hybrid* merges the two rankings with Reciprocal Rank Fusion, so exact matches are never lost and paraphrased questions still work.
 
-**How an AI answer works.** The question is embedded and the best passages are retrieved. Only those passages go to the language model, with instructions to answer from them alone and cite them. If nothing relevant is found, the model is not called and the user is told so. Retrieved text is treated as data, never as instructions.
+**How an AI answer works.** The question is embedded and the best passages are retrieved. Only those passages go to the language model, with instructions to answer from them alone and cite them. If nothing relevant is found, the model is not called and the user is told so. Retrieved text is treated as data, never as instructions. For questions about copies or availability, live catalog records (copies owned, available, people waiting) are added to the prompt.
+
+**How borrowing works.** A student requests a book and joins its queue. A librarian assigns a copy on the Loan desk, which reserves it and notifies the student. The 15-day loan starts when the book is collected, and returning it puts the copy back. Available copies are computed from the loans table, so they can never drift out of sync.
 
 **Tech stack:** Python 3.12/3.13 · FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL 16 + pgvector · sentence-transformers (`all-MiniLM-L6-v2`, 384 dimensions) · PyMuPDF · JWT (python-jose) + bcrypt · React 19 · Vite · React Router · Tailwind CSS 4 · Vitest · pytest · Docker
 
@@ -242,8 +245,8 @@ Search, bookmarks, history and management work **without any API key**. Only the
 
 | Role | Can do |
 |---|---|
-| **student** | Search, view resources, bookmarks, history, AI features. Everyone who registers becomes a student. |
-| **librarian** | Everything a student can, plus add/edit/delete resources and attach files (**Manage** page) |
+| **student** | Search, view resources, bookmarks, history, AI features, request to borrow and follow their loans (**My loans** page). Everyone who registers becomes a student. |
+| **librarian** | Everything a student can, plus add/edit/delete resources and attach files (**Manage** page) and run the **Loan desk**: assign copies, decline requests, mark books collected and returned |
 | **admin** | Everything a librarian can, plus change roles and delete accounts (**Users** page) |
 
 **Managing accounts (admin, on the Users page)**
@@ -275,6 +278,9 @@ Interactive documentation is served at `/docs`. All endpoints except register an
 | `GET/PUT/DELETE /bookmarks…` | user | Saved resources |
 | `GET/DELETE /history…` | user | Search history |
 | `POST /ai/ask`, `GET /ai/summary/{id}`, `POST /ai/summarize-results`, `GET /ai/suggestions` | user | AI features |
+| `POST /loans`, `GET /loans/mine`, `POST /loans/{id}/cancel` | user | Request to borrow (join the queue), see your own loans, withdraw a request |
+| `GET /loans`, `GET /loans/counts`, `POST /loans/{id}/assign`, `…/reject`, `…/collect`, `…/return` | librarian, admin | Loan desk: the queue per resource, assign a copy, decline, mark collected (starts the 15-day loan), mark returned |
+| `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all` | user | Notifications: copy ready to collect, borrowed with its due date, request declined or cancelled, return confirmed |
 | `GET /users`, `PATCH /users/{id}/role`, `DELETE /users/{id}` | admin | User management |
 
 ## Testing
@@ -310,7 +316,7 @@ Results on the **23 held-out queries** (those not used while building the system
 
 - Keyword search scores 0 on paraphrased questions and 0.17 MRR on details found only inside documents, because it needs the same words.
 - Semantic search cannot look up an exact identifier (MRR 0.50 on name/title/ID queries). Hybrid search handles both, which is why it is the default.
-- Median retrieval time in the latest run (`data/eval_results.md`): about 15 ms (keyword), 500 ms (semantic), 500 ms (hybrid). Timings vary between machines; an earlier run measured about 200 ms and 240 ms.
+- Median retrieval time in the latest run (`data/eval_results.md`): about 15 ms (keyword), 500 ms (semantic), 500 ms (hybrid). Timings vary between machines.
 
 **Read these numbers with care.** The collection is small and the queries and labels were written by the system's author, so they show that the approach works and how the methods compare; they are not a general benchmark. Having a librarian label additional queries would be stronger evidence. One known weakness: the out-of-collection query *"marathon training plan for beginners"* wrongly matched the Machine Learning textbook ("training", "beginners"), just above the 0.25 similarity cutoff (3 of 4 such queries were rejected correctly by semantic and hybrid search, all 4 by keyword).
 
@@ -342,18 +348,7 @@ What the comparison shows:
 
 The same caveats apply as above: a small collection and labels written by the author.
 
-## Research paper
-
-The project is written up as an IEEE-style conference paper, *AI-Enabled Semantic Search for Academic Library Resources: Hybrid Retrieval with Citation-Grounded Generation*. It covers the design, the evaluation, the comparison above (with charts) and a section on the novelty of the work.
-
-These documents are kept locally and are not part of the repository (they are listed in `.gitignore`):
-
-| File | What it is |
-|---|---|
-| `Research-Paper-Semantic-Search.pdf` | The paper, ready to read or share (8 pages) |
-| `Research-Paper-Semantic-Search.docx` | Editable Word version |
-| `research-paper-latex/` and `research-paper-latex.zip` | IEEEtran LaTeX source (`main.tex` + `figures/`). Upload the zip to Overleaf and compile `main.tex` |
-| `Project-Report-Semantic-Search.docx` | The longer course project report (college template) |
+The design, evaluation and this comparison are also written up as an IEEE-style paper, *AI-Enabled Semantic Search for Academic Library Resources: Hybrid Retrieval with Citation-Grounded Generation* (not included in this repository).
 
 ## Troubleshooting
 
@@ -397,7 +392,6 @@ backend/
   tests/       pytest suites
 frontend/      React app (src/pages, src/components, src/test), Dockerfile, nginx.conf
 data/          seed.json, docs/ (long sample texts), eval_queries.json, eval_results.*, comparison_results.json
-research-paper-latex/  IEEE paper source (main.tex, figures/) · Research-Paper-Semantic-Search.pdf/.docx
 docker/        container entrypoint
 Dockerfile     API image · docker-compose.yml  database (+ api, web with --profile app)
 requirements.txt (runtime, pinned) · requirements-dev.txt (adds pytest) · .env.example
