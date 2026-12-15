@@ -2,7 +2,7 @@
 
 Search a university library by **meaning**, not just keywords. A student can type *"how do computers recognize pictures"* and find *Deep Neural Networks for Image Recognition*, even though the two share no words. The system also finds exact names, titles and ISBN/DOIs, searches inside uploaded full-text documents, recommends similar resources, and answers questions from the library's own content with numbered citations.
 
-**Contents:** [Features](#features) · [Architecture](#architecture) · [How to run](#how-to-run) · [Docker command reference](#docker-command-reference) · [Configuration](#configuration) · [Accounts and roles](#accounts-and-roles) · [API overview](#api-overview) · [Testing](#testing) · [Evaluation and results](#evaluation-and-results) · [Troubleshooting](#troubleshooting) · [Limitations](#limitations) · [Project structure](#project-structure)
+**Contents:** [Features](#features) · [Architecture](#architecture) · [How to run](#how-to-run) · [Docker command reference](#docker-command-reference) · [Configuration](#configuration) · [Accounts and roles](#accounts-and-roles) · [API overview](#api-overview) · [Testing](#testing) · [Evaluation and results](#evaluation-and-results) · [Comparison with prior methods](#comparison-with-prior-methods) · [Research paper](#research-paper) · [Troubleshooting](#troubleshooting) · [Limitations](#limitations) · [Project structure](#project-structure)
 
 ## Features
 
@@ -16,7 +16,7 @@ Search a university library by **meaning**, not just keywords. A student can typ
 | **Accounts** | Register/login (JWT), three roles: **student**, **librarian**, **admin** |
 | **Management** | Librarians add, edit, delete resources and attach files; duplicates (same ISBN/DOI, or same title and year) are rejected; admins manage user roles |
 | **Interface** | Dark "frosted glass" design with a pill search bar, tab navigation, a featured-resource carousel and cover cards; responsive down to phone width |
-| **Evaluation** | A labelled query set and a script that reports Precision@k, Recall@k and MRR for keyword, semantic and hybrid search |
+| **Evaluation** | A labelled query set and a script that reports Precision@k, Recall@k and MRR for keyword, semantic and hybrid search, plus a second script that compares the system with methods from prior research (BM25, other dense models, other fusion methods) on the same data |
 
 ## Architecture
 
@@ -74,6 +74,8 @@ The first run builds two images (it downloads CPU-only PyTorch and the embedding
 | Database (for tools like DBeaver) | `localhost:5433`, user `user`, password `password`, database `vectordb` |
 
 On first start the API container applies the database migrations, creates the admin account and loads the 54 sample resources. Sign in with **`admin@university.edu` / `admin12345`** (change it, see [Accounts](#accounts-and-roles)).
+
+**Ports already taken by another project?** Set `API_PORT`, `WEB_PORT` and `DB_PORT` in `.env` (for example `8002`, `8082`, `5434`), set `PUBLIC_API_URL` and `CORS_ORIGINS` to match, and run the start command again. See [Configuration](#configuration).
 
 To stop everything: `docker compose --profile app stop` (data is kept). See the [command reference](#docker-command-reference) for more.
 
@@ -172,6 +174,8 @@ Useful SQL: `\dt` lists tables, `select count(*) from resources;` counts resourc
 | Re-load the sample resources (safe to repeat; skips existing ones) | `docker compose --profile app exec api python -m backend.scripts.seed_data` |
 | Create the admin account again | `docker compose --profile app exec api python -m backend.scripts.seed_admin` |
 | Run the search evaluation | `docker compose --profile app exec api python -m backend.scripts.evaluate` |
+| Compare with methods from prior research (downloads two extra models, about 500 MB, on first run) | `docker compose --profile app exec api python -m backend.scripts.compare_methods` |
+| Copy results out of the container (`data/` is part of the image, not shared with your folder) | `docker compose --profile app cp api:/app/data/comparison_results.json data/` |
 | Test the AI connection | `docker compose --profile app exec api python -m backend.scripts.check_llm` |
 | Back up the database to a file (Git Bash, macOS, Linux) | `docker compose exec -T db pg_dump -U user vectordb > backup.sql` |
 
@@ -223,13 +227,14 @@ All settings are environment variables, read from `.env` (see `.env.example`).
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Account created by `seed_admin` | `admin@university.edu` / `admin12345` |
 | `LLM_PROVIDER` | `gemini`, `groq`, `ollama` or `anthropic` | `gemini` |
 | `GEMINI_API_KEY` | Free key from [Google AI Studio](https://aistudio.google.com) | empty (AI features return a clear "not configured" error) |
-| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Main model, and the lighter one used if the main model is overloaded | `gemini-flash-latest`, `gemini-flash-lite-latest` |
+| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Main model, and the lighter one used if the main model is overloaded. If *Ask the library* times out, set `GEMINI_MODEL=gemini-flash-lite-latest`: the default is a "thinking" model that can take close to a minute per answer | `gemini-flash-latest`, `gemini-flash-lite-latest` |
 | `AI_RATE_LIMIT_PER_MIN` | AI requests per user per minute (protects free-tier quotas) | `10` |
 | `UPLOAD_DIR`, `MAX_UPLOAD_MB` | Where uploaded files are stored, and the size limit | `uploads`, `20` |
 | `CORS_ORIGINS` | Comma-separated browser origins allowed to call the API | `http://localhost:5173,http://127.0.0.1:5173` (Docker: `http://localhost:8080,...`) |
 | `SEED_DEMO_DATA` | Docker only: load the sample resources on start | `1` |
 | `PUBLIC_API_URL` | Docker only: API address used by the browser | `http://localhost:8000` |
 | `VITE_API_URL` | Frontend dev server: API address used by the browser | `http://localhost:8000` |
+| `API_PORT`, `WEB_PORT`, `DB_PORT` | Docker only: host ports for the API, the web app and the database. Change them if another project already uses the defaults, and update `PUBLIC_API_URL`, `CORS_ORIGINS` and `DATABASE_URL` to match | `8000`, `8080`, `5433` |
 
 Search, bookmarks, history and management work **without any API key**. Only the AI features (ask, summaries, suggestions) need an LLM provider. Free options: Gemini and Groq have free tiers, and Ollama runs locally.
 
@@ -305,9 +310,50 @@ Results on the **23 held-out queries** (those not used while building the system
 
 - Keyword search scores 0 on paraphrased questions and 0.17 MRR on details found only inside documents, because it needs the same words.
 - Semantic search cannot look up an exact identifier (MRR 0.50 on name/title/ID queries). Hybrid search handles both, which is why it is the default.
-- Median retrieval time on a laptop: about 15 ms (keyword), 200 ms (semantic), 240 ms (hybrid).
+- Median retrieval time in the latest run (`data/eval_results.md`): about 15 ms (keyword), 500 ms (semantic), 500 ms (hybrid). Timings vary between machines; an earlier run measured about 200 ms and 240 ms.
 
 **Read these numbers with care.** The collection is small and the queries and labels were written by the system's author, so they show that the approach works and how the methods compare; they are not a general benchmark. Having a librarian label additional queries would be stronger evidence. One known weakness: the out-of-collection query *"marathon training plan for beginners"* wrongly matched the Machine Learning textbook ("training", "beginners"), just above the 0.25 similarity cutoff (3 of 4 such queries were rejected correctly by semantic and hybrid search, all 4 by keyword).
+
+## Comparison with prior methods
+
+```bash
+python -m backend.scripts.compare_methods     # writes data/comparison_results.json
+```
+
+Numbers published in other papers come from different datasets, so they cannot be placed beside ours fairly. Instead, this script re-implements methods from the research the project builds on and runs them on **the same 54 resources and labelled queries**:
+
+| Method (23 held-out queries) | Source | P@1 | Recall@5 | MRR | nDCG@10 | Off-topic rejected |
+|---|---|---|---|---|---|---|
+| PostgreSQL full-text search alone | this system's keyword mode | 0.57 | 0.50 | 0.57 | 0.51 | 4 of 4 |
+| BM25 (k1 = 1.2, b = 0.75) | Robertson & Zaragoza | 0.87 | 0.93 | 0.91 | 0.91 | 1 of 4 |
+| all-MiniLM-L6-v2 (dense) | Sentence-BERT, MiniLM | 0.87 | 0.85 | 0.87 | 0.86 | 3 of 4 |
+| all-mpnet-base-v2 (larger dense) | Sentence-BERT, MPNet | 0.83 | 0.91 | 0.88 | 0.91 | 0 of 4 |
+| multi-qa-MiniLM-L6-cos-v1 (QA-trained dense) | DPR-style training | 0.87 | 0.89 | 0.89 | 0.89 | 0 of 4 |
+| BM25 + MiniLM, Reciprocal Rank Fusion | the usual hybrid recipe | 0.91 | 0.98 | 0.96 | 0.96 | 1 of 4 |
+| Convex score fusion (α = 0.5) | Bruch et al. | 1.00 | 0.98 | 1.00 | 0.99 | 3 of 4 |
+| **Proposed hybrid** (full-text + MiniLM, RRF) | this system | **1.00** | **0.98** | **1.00** | **0.99** | **3 of 4** |
+
+What the comparison shows:
+
+- **A bigger embedding model does not fix exact look-ups.** On name, title and ISBN/DOI queries every dense model scores 0.47 to 0.56 MRR; fusion with a lexical signal fixes it.
+- **Strict full-text search is a better fusion partner than BM25** (1.00 vs. 0.96 MRR). BM25 matches any single query word, so it also rejects only 1 of 4 off-topic queries.
+- **The fusion method hardly matters here:** convex fusion ties RRF, and both stay at 1.00 for every RRF constant k from 1 to 200 and every weight α from 0 to 1. The query set is too easy to separate them, so this is not evidence that RRF is better.
+- **The similarity cutoff does matter.** 0.20 to 0.30 is a stable range (0.25 is used). 0.35 would reject all 4 off-topic queries at a cost of 0.04 MRR.
+
+The same caveats apply as above: a small collection and labels written by the author.
+
+## Research paper
+
+The project is written up as an IEEE-style conference paper, *AI-Enabled Semantic Search for Academic Library Resources: Hybrid Retrieval with Citation-Grounded Generation*. It covers the design, the evaluation, the comparison above (with charts) and a section on the novelty of the work.
+
+These documents are kept locally and are not part of the repository (they are listed in `.gitignore`):
+
+| File | What it is |
+|---|---|
+| `Research-Paper-Semantic-Search.pdf` | The paper, ready to read or share (8 pages) |
+| `Research-Paper-Semantic-Search.docx` | Editable Word version |
+| `research-paper-latex/` and `research-paper-latex.zip` | IEEEtran LaTeX source (`main.tex` + `figures/`). Upload the zip to Overleaf and compile `main.tex` |
+| `Project-Report-Semantic-Search.docx` | The longer course project report (college template) |
 
 ## Troubleshooting
 
@@ -315,13 +361,14 @@ Results on the **23 held-out queries** (those not used while building the system
 |---|---|
 | `failed to connect to the docker API` / `dockerDesktopLinuxEngine` not found | Docker Desktop is not running. Start it, wait until it reports "running", and retry. |
 | Port 5432 is already used | A local PostgreSQL owns it. The project's database deliberately uses host port **5433**, so no change is needed. |
-| `port is already allocated` on 8000 or 8080 | Another program (often a local `uvicorn` or a running Docker `api`) uses it. Stop that one, or change the left side of the port mapping in `docker-compose.yml`. |
-| `password authentication failed for user "user"` in local development | `DATABASE_URL` points at the wrong server. It must use port **5433** (the Docker database), not 5432. |
+| `port is already allocated` on 8000, 8080 or 5433 | Another program (often a local `uvicorn`, a running Docker `api`, or another Docker project) uses it. Stop that one, or pick free ports with `API_PORT`, `WEB_PORT` and `DB_PORT` in `.env` (see [Configuration](#configuration)). `docker ps` shows which container holds a port. |
+| `password authentication failed for user "user"` in local development | `DATABASE_URL` points at the wrong server. It must use the Docker database's host port (`DB_PORT`, default **5433**), not 5432. |
 | `OSError: [Errno 22] Invalid argument` when importing Python packages or running npm | The virtual environment or `node_modules` is inside a OneDrive folder. Create them outside it. |
 | Web app shows "Cannot reach the server" | The API is not running, or the browser's origin is missing from `CORS_ORIGINS`. Check `docker compose --profile app ps` and the API logs. |
 | After changing `PUBLIC_API_URL` the web app still calls the old address | It is baked into the web image. Rebuild: `docker compose --profile app up -d --build web`. |
 | AI features say "not configured" | No key for the selected provider. Set `GEMINI_API_KEY` in `.env`, then `docker compose --profile app up -d --force-recreate api` (or restart `uvicorn`). |
 | AI features say the service is overloaded or rate-limited | Free tiers have limits and are sometimes busy. Wait a minute and retry; the client already falls back to a lighter model once. |
+| *Ask the library* fails with "Could not reach Gemini: ReadTimeout" | The main model took longer than the 60 s limit (the default `gemini-flash-latest` is a slow "thinking" model). Set `GEMINI_MODEL=gemini-flash-lite-latest` in `.env`, then `docker compose --profile app up -d --force-recreate api`. The fallback model is only used on "overloaded" errors, not on timeouts. |
 | API container exits at start with "Refusing to start in production" | `APP_ENV=production` with the default secrets. Set a real `JWT_SECRET` (32+ characters) and `ADMIN_PASSWORD`. |
 | First search is slow | The embedding model loads on first use (a few seconds). Later searches take milliseconds. |
 | A resource's PDF download returns 404 | Its file is missing from the `uploads/` folder (for example after emptying it). Re-attach the file on the Manage page, or reset with `down -v` and an empty `uploads/` folder. |
@@ -343,13 +390,14 @@ Results on the **23 held-out queries** (those not used while building the system
 ```
 backend/
   main.py, config.py, database.py, models.py, schemas.py, auth.py, embeddings.py
-  routers/     auth, users, resources, search, bookmarks, history, ai
+  routers/     auth, users, resources, search, bookmarks, history, ai, loans, notifications
   services/    ingestion (extract/clean/chunk/embed), search, rag, llm
-  scripts/     seed_admin, seed_data, evaluate, check_llm
+  scripts/     seed_admin, seed_data, evaluate, compare_methods, check_llm
   alembic/     database migrations
   tests/       pytest suites
 frontend/      React app (src/pages, src/components, src/test), Dockerfile, nginx.conf
-data/          seed.json, docs/ (long sample texts), eval_queries.json, eval_results.*
+data/          seed.json, docs/ (long sample texts), eval_queries.json, eval_results.*, comparison_results.json
+research-paper-latex/  IEEE paper source (main.tex, figures/) · Research-Paper-Semantic-Search.pdf/.docx
 docker/        container entrypoint
 Dockerfile     API image · docker-compose.yml  database (+ api, web with --profile app)
 requirements.txt (runtime, pinned) · requirements-dev.txt (adds pytest) · .env.example

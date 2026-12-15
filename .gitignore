@@ -20,8 +20,15 @@ frontend/dist/
 uploads/
 data/pdfs/
 
-# Personal notes (not part of the project)
+# Personal notes and documents (kept locally, not part of the repository)
+/interview_script.md
 /interview_sript.pdf
+/Project-Report-Semantic-Search.docx
+/Project-Report-Semantic-Search.pdf
+/Research-Paper-Semantic-Search.docx
+/Research-Paper-Semantic-Search.pdf
+/research-paper-latex/
+/research-paper-latex.zip
 
 # Editors and operating system
 .idea/
